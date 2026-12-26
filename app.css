@@ -172,6 +172,7 @@ a{color:var(--blue)}
 @container pg (min-width:1000px){.g3{grid-template-columns:minmax(0,1.12fr) minmax(0,.95fr) minmax(0,1.2fr);align-items:start}.g2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.g2.w{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
 .xp{display:none;background:#fff;color:#0b0f1e;border:1.5px solid #0b0f1e;border-radius:var(--r2);padding:.45rem .7rem;font-size:.94rem;margin-bottom:.55rem}.why .xp{display:block}
 .drp{border:2px dashed var(--blue);border-radius:var(--r);padding:.7rem .9rem;background:var(--box);display:flex;gap:.7rem;align-items:center;flex-wrap:wrap}.drp p{flex:1 1 16rem}.drp.on{background:var(--sun2)}
+.flb .lst li{flex-wrap:wrap;color:var(--ink)}.flb .lst .tx{flex:1 1 10rem;overflow-wrap:anywhere}.flb .lst input[type=checkbox]{width:21px;height:21px;flex:none;margin:0;accent-color:var(--blue)}.flb .ok1{width:21px;text-align:center;font-weight:700;color:#2e7d3a;flex:none}.flb .ok1.red{color:var(--red)}.flb .lst .spin{width:18px;height:18px;border-width:2.5px}.flb .lst .r small{color:var(--red)}.gof{margin:.2rem 0 0;padding-left:1.2rem;list-style:disc;overflow-wrap:anywhere}
 body.drag::after{content:"Drop it anywhere";position:fixed;inset:10px;border:4px dashed var(--blue);border-radius:18px;background:rgba(255,255,255,.86);display:grid;place-items:center;font:600 2rem var(--h),Inter,sans-serif;color:var(--blue);z-index:90;pointer-events:none}
 .bn{min-height:44px;border:1.5px solid var(--blue);border-radius:var(--r2);background:var(--box);color:var(--blue);font-weight:600;font-size:.95rem;padding:.35rem .9rem;display:inline-flex;gap:.45rem;align-items:center;justify-content:center;text-align:center;text-decoration:none}
 .bn:hover{background:var(--zone)}.bn.f{background:var(--head);border-color:var(--head);color:#fff}.bn.f:hover{filter:brightness(1.15)}.bn.d{border-color:var(--red);color:var(--red)}.bn.s{min-height:36px;padding:.2rem .65rem;font-size:.89rem}.bn.t{border-color:transparent;background:none;padding:.2rem .45rem}.bn.t:hover{background:var(--zone)}
@@ -265,4 +266,4 @@ button.lk{background:none;border:0;padding:.15rem 0;min-height:24px;font:inherit
 @media(min-width:701px) and (max-width:1200px){#top select{flex:0 1 12.5rem}#top .fnd{flex:1 1 8rem;min-width:0}#top button{padding:.35rem .6rem;font-size:.9rem}#top{gap:.4rem;padding:.65rem .7rem}}
 @media(max-width:700px){#top button{padding:.3rem .5rem;font-size:.88rem}#top{gap:.4rem;padding:.5rem .7rem}#prb{gap:.3rem .35rem;padding:.3rem .5rem;font-size:.88rem}#prb b{flex:1}#prb span{display:none}#top #prb button{padding:.15rem .45rem;font-size:.84rem}}
 
-/* bc45d26f5d */
+/* 904e750ad2 */
