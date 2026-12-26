@@ -245,7 +245,7 @@ var TOOLS = (function () {
     calc: { mix: "Feet and square feet can\u2019t be added. Use Tile & floors to add rooms.", big: "That is more than length \u00d7 width \u00d7 height.", zero: "Can\u2019t divide by zero.", div: "Can\u2019t divide that way around." },
     sqft: "sq ft", cuyd: "cu yd", cuft: "cu ft",
     lv: { L0: "Basement", L1: "First floor", L2: "Second floor", L3: "Third floor", GARAGE: "Garage", ATTIC: "Attic" },
-    name: { feet: "Feet & inches", square: "Square check", slope: "Slope", concrete: "Concrete", stairs: "Stairs", studs: "Wood walls", board: "Drywall", paint: "Paint", area: "Tile & floors", roof: "Roof", dirt: "Dirt to haul away", stone: "Stone, sand, topsoil", insul: "Insulation", brick: "Brick & siding", trim: "Trim & baseboard", hours: "Work by the hour", client: "Client\u2019s price", markup: "Markup", space: "Even spacing", convert: "mm to feet", house: "House numbers" },
+    name: { num: "Plain calculator", feet: "Feet & inches", square: "Square check", slope: "Slope", concrete: "Concrete", stairs: "Stairs", studs: "Wood walls", board: "Drywall", paint: "Paint", area: "Tile & floors", roof: "Roof", dirt: "Dirt to haul away", stone: "Stone, sand, topsoil", insul: "Insulation", brick: "Brick & siding", trim: "Trim & baseboard", hours: "Work by the hour", client: "Client\u2019s price", markup: "Markup", space: "Even spacing", convert: "mm to feet", house: "House numbers" },
     f: { len: "Length", wid: "Width", ht: "Height", thick: "Thickness", deep: "Depth", dia: "Across", sf: "Square feet", a: "One side", b: "Other side", d1: "Diagonal 1 (if measured)", d2: "Diagonal 2 (if measured)", dist: "Distance", drop: "Drop", rise: "Height to climb", perFt: "Slope, inches per foot",
       waste: "Extra for waste, %", truck: "Yards in a truck", stepH: "Step height", stepD: "Step depth", steps: "Steps", floorToFloor: "Floor to floor", tread: "Tread depth", max: "Highest step allowed", fl: "Floor thickness above",
       open: "Windows and doors", oc: "Stud every", doors: "Doors", wins: "Windows", sides: "Sides", sheet: "Sheet", box: "Sq ft in a box", side2: "Other long side", oh: "Overhang", pitch: "Pitch (rise in 12)", total: "Total length", pw: "Width of one piece", gap: "Largest space", n: "How many", rb: "Rebar every, inches", bars: "Bars that run through", grow: "Grows when dug, %", lb: "One loose yard weighs, lb", ty: "Truck holds, yards", tt: "Truck may carry, tons", tpy: "Tons in one yard", tpy2: "Tons in one yard", tpy3: "Tons in one yard", pack: "Extra for packing, %", pack3: "Extra for packing, %", tb: "One truck brings, tons", coats: "Coats", cov: "One gallon covers, sq ft", pdoors: "Doors to paint", foam: "Foam, inches thick", bagc: "A bag or roll covers, sq ft", glue: "A bag of glue covers, sq ft", bricks: "Bricks in one sq ft", piece: "One piece is, ft", ops: "Doors and windows with trim", men: "Men", hday: "Hours a day", days: "Days", mach: "Machine hours", mmin: "Machine minimum, hours", ca: "Supplier\u2019s price, $", cb: "Shipping, duty, handling, $", cm: "Your markup, %", cc: "Installation, $", cs: "Storage, $", cx: "Real shipping bill, $", kc: "It costs you, $", km: "Markup, %", kp: "Price you ask, $", ksf: "Square feet", v1: "Size", v2: "Second size (if any)", unit: "Typed in" },
@@ -333,7 +333,7 @@ var TOOLS = (function () {
   var F = TL.fmt;
 
   var IC = {
-    feet: '<rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>', square: '<rect x="4" y="5" width="16" height="14"/><path d="M4 19 20 5"/>', slope: '<path d="M3 18h18L3 8z"/>', concrete: '<path d="M3 15h18v4H3zM6 15l2-7h8l2 7M10 8V5h4v3"/>',
+    num: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/>', feet: '<rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>', square: '<rect x="4" y="5" width="16" height="14"/><path d="M4 19 20 5"/>', slope: '<path d="M3 18h18L3 8z"/>', concrete: '<path d="M3 15h18v4H3zM6 15l2-7h8l2 7M10 8V5h4v3"/>',
     stairs: '<path d="M3 20h5v-5h5v-5h5V5h3"/>', studs: '<path d="M3 4h18M3 20h18M5 4v16M10 4v16M14 4v16M19 4v16"/>', board: '<rect x="3" y="5" width="11" height="16"/><path d="M7 5V2.500h14V18h-7M8.500 5v16"/>', area: '<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>', roof: '<path d="M2 13 12 5l10 8M5 11v8h14v-8"/>',
     dirt: '<path d="M2 15h11V7H2zM13 10h4l4 3v2h-8z"/><circle cx="6.5" cy="17.5" r="1.9"/><circle cx="17" cy="17.5" r="1.9"/>', stone: '<path d="M2 19h20L15 9l-3 4-3-3z"/>', paint: '<path d="M5 4h12v5H5zM17 6h3v5h-8v3M10.5 14h3v7h-3z"/>', insul: '<path d="M5 3v18M19 3v18M5 6c5 0 9 3 14 0M5 12c5 0 9 3 14 0M5 18c5 0 9 3 14 0"/>', brick: '<path d="M3 5h18v14H3zM3 9.7h18M3 14.3h18M9 5v4.7M15 5v4.7M6 9.7v4.6M12 9.7v4.6M18 9.7v4.6M9 14.3V19M15 14.3V19"/>', trim: '<path d="M4 3v18h17M8 3v14h13M4 17h4"/>', hours: '<circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.6 2.4"/>', client: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.6-4.6 3.6-7 8-7s7.400 2.400 8 7"/>', markup: '<path d="M19 5 5 19"/><circle cx="7.500" cy="7.500" r="2.700"/><circle cx="16.500" cy="16.500" r="2.700"/>', space: '<path d="M4 4v16M9.3 4v16M14.6 4v16M20 4v16"/>', convert: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>', house: '<path d="M4 20V10l8-6 8 6v10zM10 20v-6h4v6"/>'
   };
@@ -486,7 +486,7 @@ var TOOLS = (function () {
       if (b > 0) r.rows.push([P.sf, TL.n(a * b / 144), TL.r2(a * b / 144)], [P.m2, TL.n(a * b * 0.00064516, 3), TL.r2(a * b * 0.00064516)]);
       return r; } }
   };
-  var ORDER = ["feet", "house"], PRICED = ["concrete", "dirt", "stone", "studs", "board", "paint", "roof", "insul", "area", "brick", "trim", "hours", "client", "markup"], PLAIN = ["square", "slope", "stairs", "space", "convert"];
+  var ORDER = ["num", "feet", "house"], PRICED = ["concrete", "dirt", "stone", "studs", "board", "paint", "roof", "insul", "area", "brick", "trim", "hours", "client", "markup"], PLAIN = ["square", "slope", "stairs", "space", "convert"];
 
   // ---------- a calculation on paper, for a trade or a supplier ----------
   // m: { ask, title, house, to, date, note, areas: [[name, sizes, amount]], rows: [[what, how much]], money: [[what, $]], lines: [price lines to fill in], co: { addr, phone, mail } }
@@ -678,7 +678,8 @@ var TOOLS = (function () {
     function shut() { wrap.hidden = true; sheet.innerHTML = ""; }
     function all(sel, el) { return [].slice.call((el || body).querySelectorAll(sel)); }
 
-    function go(id) { view = id; S.last = id; H.open = ""; H.fix = 0; FXK = {}; keep(); closePad(); say0(); draw(); body.scrollTop = 0; if (host.moved) host.moved(id); }
+    function isF(v) { return v === "feet" || v === "num"; }      // the two that work like a pocket calculator
+    function go(id) { if (isF(id) && C && !!C.num !== (id === "num")) { C.tape = []; C.cur = ""; C.acc = C.res = null; C.op = C.err = ""; C.num = id === "num"; } view = id; S.last = id; H.open = ""; H.fix = 0; FXK = {}; keep(); closePad(); say0(); draw(); body.scrollTop = 0; if (host.moved) host.moved(id); }
     // the yellow line at the bottom: what the box means that he is in
     function say0() { var on = view && DEF[view] && !host.touch; helpEl.hidden = !on; helpEl.innerHTML = on ? "<span>" + e(X.pr.help0) + "</span>" : ""; }
     function explain(name, t) { if (!t) return; helpEl.hidden = false; helpEl.innerHTML = "<b>" + e(name) + "</b> <span>" + e(t) + "</span>"; }
@@ -689,21 +690,21 @@ var TOOLS = (function () {
     function top() {
       box.querySelector("h1").textContent = view === "house" && H.open ? "" : view === "house" && H.fix ? X.fx.h : view ? X.name[view] : X.title;
       var b = box.querySelector(".tl-back"); b.hidden = !view; var bt = view === "house" && (H.open || H.fix) ? X.name.house : X.all; b.innerHTML = "\u2039 " + e(host.touch ? X.back : bt); b.setAttribute("aria-label", bt);
-      var h = box.querySelector(".tl-house"), n = D && D.project ? D.project.split(",")[0] : X.noHouse; h.textContent = n; h.hidden = !host.load || view === "feet" || view === "convert";
+      var h = box.querySelector(".tl-house"), n = D && D.project ? D.project.split(",")[0] : X.noHouse; h.textContent = n; h.hidden = !host.load || isF(view) || view === "convert";
     }
     function draw() {
       top();
       exf.hidden = !!view || !(host.extra || []).length;
       if (!view) return drawHome();
-      if (view === "feet") return drawFeet();
+      if (isF(view)) return drawFeet();
       if (view === "house") return drawHouse();
       drawTool();
     }
-    function tile(k) { return '<button type="button" data-g="' + k + '"' + (k === "feet" || k === "house" ? ' class="wide"' : "") + ">" + icon(k) + "<span>" + e(X.name[k]) + "</span>" + "</button>"; }
+    function tile(k) { return '<button type="button" data-g="' + k + '"' + (isF(k) || k === "house" ? ' class="wide"' : "") + ">" + icon(k) + "<span>" + e(X.name[k]) + "</span>" + "</button>"; }
     function drawHome() {
       body.className = "tl-body home";
       exf.innerHTML = (host.extra || []).map(function (x, i) { return '<button type="button" class="tl-ex' + (x.wide ? " wide" : "") + '" data-ex="' + i + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + x.ic + "</svg><span>" + e(x.l) + "</span></button>"; }).join("");                                    // at the bottom, where the thumb is
-      body.innerHTML = fxBtn() + '<div class="tl-grid">' + ORDER.map(tile).join("") + "</div><h3>" + X.withPr + '</h3><div class="tl-grid">' + PRICED.map(tile).join("") + "</div><h3>" + X.noPr + '</h3><div class="tl-grid">' + PLAIN.map(tile).join("") + "</div>" + (Q.length ? waiting() : "");
+      body.innerHTML = fxBtn() + '<div class="tl-grid">' + ORDER.filter(function (k) { return k !== "num" || !host.touch; }).map(tile).join("") + "</div><h3>" + X.withPr + '</h3><div class="tl-grid">' + PRICED.map(tile).join("") + "</div><h3>" + X.noPr + '</h3><div class="tl-grid">' + PLAIN.map(tile).join("") + "</div>" + (Q.length ? waiting() : "");
       all("[data-g]").forEach(function (b) { b.onclick = function () { go(b.getAttribute("data-g")); }; });
       all("[data-fix]").forEach(function (b) { b.onclick = function () { go("house"); H.fix = 1; draw(); }; });
       [].forEach.call(exf.querySelectorAll("[data-ex]"), function (b) { b.onclick = function () { host.extra[+b.getAttribute("data-ex")].fn(); }; });
@@ -977,6 +978,7 @@ var TOOLS = (function () {
     function feetKey(k) {
       C.err = "";
       if (k === "C") { C.tape = []; C.cur = ""; C.acc = C.res = null; C.op = ""; }
+      else if (k === "%") { var pc = C.cur ? parseFloat(C.cur) : C.res && !C.op ? C.res.v : NaN; if (!isFinite(pc)) return; pc = C.acc && /[-+]/.test(C.op) ? C.acc.v * pc / 100 : pc / 100; C.res = null; C.cur = String(Math.round(pc * 1e6) / 1e6); }      // 1000 + 8.25% is 1,082.5
       else if (k === "bk") { if (C.cur) C.cur = /(mm|cm|m)$/.test(C.cur) ? C.cur.replace(/\s*(mm|cm|m)$/, "") : C.cur.slice(0, -1); else if (!C.op) C.res = null; }
       else if (/^[-+*\/]$/.test(k) && k !== "/" || k === "div") {
         k = k === "div" ? "/" : k;
@@ -998,21 +1000,22 @@ var TOOLS = (function () {
       }
       drawFeetNow();
     }
+    function numS(s) { var a = String(s).split("."); return a[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (a.length > 1 ? "." + a[1] : ""); }
     function unitKey(u) { if (/^\d*\.?\d+$/.test(C.cur)) { C.cur += " " + u; return drawFeetNow(); } C.unit = C.unit === u ? "" : u; S.unit = C.unit; keep(); drawFeetNow(); }
     function drawFeet() {
-      body.className = "tl-body feet";
+      var num = view === "num"; C.num = num; body.className = "tl-body feet" + (num ? " num" : "");
       body.innerHTML = '<div class="tl-disp"><div class="tl-tape"></div><div class="tl-cur"></div><div class="tl-sub"></div></div>' + (host.put ? '<div class="tl-cells"></div>' : "") +
-        '<div class="tl-units"><button type="button" data-u="mm">mm</button><button type="button" data-u="cm">cm</button><button type="button" data-u="m">m</button><button type="button" class="c" data-c="C">C</button></div><div class="tl-frs"></div>' +
-        '<div class="tl-keys">' + [["'", "ft \u2032", "u"], ['"', "in \u2033", "u"], ["/", "/", "u"], ["bk", "\u232b", "op"], ["7"], ["8"], ["9"], ["div", "\u00f7", "op"], ["4"], ["5"], ["6"], ["*", "\u00d7", "op"], ["1"], ["2"], ["3"], ["-", "\u2212", "op"], ["0"], ["."], ["=", "=", "eq"], ["+", "+", "op"]].map(function (k) { return '<button type="button" data-c="' + e(k[0]) + '"' + (k[2] ? ' class="' + k[2] + '"' : "") + ">" + (k[1] || k[0]) + "</button>"; }).join("") + "</div>";
+        (num ? '<div class="tl-frs" hidden></div>' : '<div class="tl-units"><button type="button" data-u="mm">mm</button><button type="button" data-u="cm">cm</button><button type="button" data-u="m">m</button><button type="button" class="c" data-c="C">C</button></div><div class="tl-frs"></div>') +
+        '<div class="tl-keys">' + (num ? [["C", "C", "u"], ["%", "%", "u"], ["bk", "\u232b", "op"], ["div", "\u00f7", "op"], ["7"], ["8"], ["9"], ["*", "\u00d7", "op"], ["4"], ["5"], ["6"], ["-", "\u2212", "op"], ["1"], ["2"], ["3"], ["+", "+", "op"], ["0", "0", "z"], ["."], ["=", "=", "eq"]] : [["'", "ft \u2032", "u"], ['"', "in \u2033", "u"], ["/", "/", "u"], ["bk", "\u232b", "op"], ["7"], ["8"], ["9"], ["div", "\u00f7", "op"], ["4"], ["5"], ["6"], ["*", "\u00d7", "op"], ["1"], ["2"], ["3"], ["-", "\u2212", "op"], ["0"], ["."], ["=", "=", "eq"], ["+", "+", "op"]]).map(function (k) { return '<button type="button" data-c="' + e(k[0]) + '"' + (k[2] ? ' class="' + k[2] + '"' : "") + ">" + (k[1] || k[0]) + "</button>"; }).join("") + "</div>";
       all("[data-c]").forEach(function (b) { b.onclick = function () { feetKey(b.getAttribute("data-c")); }; });
       all("[data-u]").forEach(function (b) { b.onclick = function () { unitKey(b.getAttribute("data-u")); }; });
       drawFeetNow();
     }
     function drawFeetNow() {
       var tp = body.querySelector(".tl-tape"); if (!tp) return;
-      var SG = { "*": "\u00d7 ", "/": "\u00f7 ", "-": "\u2212 ", "+": "+ ", "=": "= ", "": "" }, a = C.cur ? parseCur() : C.res || C.acc, plain = C.res ? C.resN : times();
-      tp.innerHTML = C.tape.slice(host.touch ? -6 : -14).map(function (r) { return "<div>" + SG[r.op] + e(say(r.a, r.n && plain)) + "</div>"; }).join("") + (C.op && !C.cur ? "<div>" + SG[C.op] + "</div>" : "");
-      body.querySelector(".tl-cur").textContent = (C.cur && C.op ? SG[C.op] : "") + (C.cur ? C.cur.replace(/'/g, "\u2032 ").replace(/"/g, "\u2033 ").trim() : a ? say(a, plain) : '0"');
+      var SG = { "*": "\u00d7 ", "/": "\u00f7 ", "-": "\u2212 ", "+": "+ ", "=": "= ", "": "" }, a = C.cur ? parseCur() : C.res || C.acc, num = view === "num", plain = num || (C.res ? C.resN : times());
+      tp.innerHTML = C.tape.slice(host.touch ? -6 : -14).map(function (r) { return "<div>" + SG[r.op] + e(say(r.a, num || r.n && plain)) + "</div>"; }).join("") + (C.op && !C.cur ? "<div>" + SG[C.op] + "</div>" : "");
+      body.querySelector(".tl-cur").textContent = (C.cur && C.op ? SG[C.op] : "") + (C.cur ? (num ? numS(C.cur) : C.cur.replace(/'/g, "\u2032 ").replace(/"/g, "\u2033 ").trim()) : a ? say(a, plain) : num ? "0" : '0"');
       var s = "";
       if (C.err) s = C.err;
       else if (a && isFinite(a.v)) {
@@ -1021,7 +1024,8 @@ var TOOLS = (function () {
         else if (a.d === 2) s = TL.n(a.v / 1296) + " sq yd" + (C.unit ? "  \u00b7  " + U[C.unit][1] + " " + C.unit + "\u00b2" : "");
         else if (a.d === 3) s = TL.n(a.v / 46656) + " " + X.cuyd + (C.unit === "m" ? "  \u00b7  " + U.m[2] + " m\u00b3" : "");
       }
-      var sb = body.querySelector(".tl-sub"); sb.textContent = s; sb.classList.toggle("err", !!C.err);
+      var numCells = function () { var c0 = body.querySelector(".tl-cells"), v = C.res && isFinite(C.res.v) ? C.res.v : null; if (!c0) return; c0.innerHTML = "<small>" + X.toCell + ":" + (v == null ? " \u2013" : "") + "</small>" + (v == null ? "" : '<button type="button">' + e(TL.n(v, 4)) + "</button>"); all("button", c0).forEach(function (b) { b.onclick = function () { put(v); }; }); };
+      var sb = body.querySelector(".tl-sub"); sb.textContent = s; sb.classList.toggle("err", !!C.err); if (num) { if (host.put) numCells(); return; }
       all("[data-u]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-u") === C.unit); });
       var fr = body.querySelector(".tl-frs"), list = C.six ? ["1/16", "3/16", "5/16", "7/16", "9/16", "11/16", "13/16", "15/16"] : ["1/8", "1/4", "3/8", "1/2", "5/8", "3/4", "7/8"];
       fr.classList.toggle("six", !!C.six); fr.innerHTML = list.map(function (x) { return '<button type="button" data-c="' + x + '">' + x + "</button>"; }).join("") + '<button type="button" class="tog">' + (C.six ? "8ths" : "16ths") + "</button>";
@@ -1035,13 +1039,20 @@ var TOOLS = (function () {
       }
     }
     // a real keyboard (the sheet window)
+    // Only what is meant for it: never a number he types into another box of the page, and nothing at all once this calculator is gone
+    var mine = !host.side || !!host.mine;
+    function onDown(x) { if (!root.isConnected) return off(); mine = !host.side || root.contains(x.target); }
+    function off() { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onDown, true); }
     function onKey(x) {
-      if (view !== "feet" || x.metaKey || x.ctrlKey || x.altKey || !wrap.hidden) return;
+      if (!root.isConnected) return off();
+      var on = x.target, free = !on || on === document.body || on === document.documentElement || on === document; if (!(free ? mine : root.contains(on))) return;
+      if (!isF(view) || x.metaKey || x.ctrlKey || x.altKey || !wrap.hidden) return;
       var k = x.key, m = { Enter: "=", "=": "=", Backspace: "bk", Escape: "C", Delete: "C", x: "*", X: "*", "*": "*", "+": "+", "-": "-", ",": ".", " ": '"', "\u2032": "'", "\u2033": '"' };
-      if (k === "/" && !/\d$/.test(C.cur)) k = "div"; else k = m[k] || k;                                         // 1/2 while typing, divide after a number is done
+      if (view === "num") { if (/['" ,\u2032\u2033]/.test(k)) return; if (k === "/") k = "div"; else k = m[k] || k; if (k === "%") { x.preventDefault(); return feetKey(k); } }
+      else if (k === "/" && !/\d$/.test(C.cur)) k = "div"; else k = m[k] || k;                                         // 1/2 while typing, divide after a number is done
       if (/^(\d|\.|'|"|\/|\*|\+|-|=|bk|C|div)$/.test(k)) { x.preventDefault(); feetKey(k); }
     }
-    if (!host.touch) document.addEventListener("keydown", onKey);
+    if (!host.touch) { document.addEventListener("keydown", onKey); document.addEventListener("pointerdown", onDown, true); }
 
     // ---------- the house: numbers from the plans and what he measured ----------
     function overlay() {                                      // measurements still on this phone count too
@@ -1248,7 +1259,7 @@ var TOOLS = (function () {
 
 
     var startAt = host.start != null ? host.start : S.last || "";
-    view = startAt && (DEF[startAt] || startAt === "feet" || (startAt === "house" && host.load)) ? startAt : "";
+    view = startAt && (DEF[startAt] || startAt === "feet" || (startAt === "num" && !host.touch) || (startAt === "house" && host.load)) ? startAt : "";
     say0(); draw();
     // the house he picked on the main screen
     function house(p) { var q = D && D.projects && D.projects.filter(function (x) { return x === p || x.split(",")[0].toLowerCase() === String(p || "").split(",")[0].trim().toLowerCase(); })[0]; if (q && q !== D.project) { D.project = q; D.items = null; D.prices = null; D.sf = 0; H.open = ""; H.fix = 0; refresh(q, true); top(); } }
@@ -1257,4 +1268,4 @@ var TOOLS = (function () {
   return { mount: mount, DEF: DEF, X: X, planList: planList, houseItem: houseItem, saveItems: saveItems };
 })();
 
-/* ee974abe */
+/* 36ade26a */

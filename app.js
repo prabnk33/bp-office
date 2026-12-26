@@ -167,7 +167,7 @@ var KIT = (function () {
    sign-in is checked, and it is wiped when the sign-in ends. Texts from outside are only ever shown as text. */
 'use strict';
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwDtKAcMgS8cnfoxIh0Lg1ernixxZJvID6vpswU-tpVlPIht-3noQYb4qjIwOu0xZrDsA/exec';
-const APP_VERSION = '1.6', OWN = 'Office';
+const APP_VERSION = '1.7', OWN = 'Office';
 // a piece that isn't there is left out, like in h(): never the word “null” on the screen
 ['replaceChildren', 'append', 'prepend'].forEach(k => { const f = Element.prototype[k]; Element.prototype[k] = function (...n) { return f.apply(this, n.flat(3).filter(x => x != null && x !== false && x !== '')); }; });
 const h = KIT.h, $ = id => document.getElementById(id), norm = s => String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ' ').trim(), usd = (n, full) => KIT.usd(n, full ? 0 : 1), R2 = KIT.r2;
@@ -181,7 +181,7 @@ let DBP = null;
 function db() { return DBP || (DBP = new Promise((ok, no) => { const r = indexedDB.open('bpo', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => { r.result.onclose = r.result.onversionchange = () => { DBP = null; }; ok(r.result); }; r.onerror = () => no(r.error); })); }
 async function kv(mode, f) { for (let i = 0; i < 2; i++) { try { const d = await db(); return await new Promise((ok, no) => { const t = d.transaction('kv', mode), q = f(t.objectStore('kv')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }); } catch (e) { DBP = null; } } return null; }
 const keep = (k, v) => kv('readwrite', s => s.put(v, k)), kept = k => kv('readonly', s => s.get(k)), drop = k => kv('readwrite', s => s.delete(k));
-async function wipe() { ls('bpo_key', null); ls('bpo_me', null); await kv('readwrite', s => s.clear()); S.key = ''; S.me = ''; S.D = {}; S.find = null; S.shop = null; S.tags = {}; }
+async function wipe() { ls('bpo_side', null); ls('bpo_key', null); ls('bpo_me', null); try { Object.keys(localStorage).filter(k => /^(bpo_tl_|bpw_)/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* closed */ } await kv('readwrite', s => s.clear()); S.key = ''; S.me = ''; S.D = {}; S.find = null; S.shop = null; S.tags = {}; }
 
 /* ---------- talking to the sheet ---------- */
 class Bad extends Error { constructor(code, detail, j) { super(code); this.code = code; this.detail = detail || ''; this.j = j || {}; } }
@@ -247,7 +247,7 @@ const copy = async t => { try { await navigator.clipboard.writeText(t); toast('C
 /* ---------- a sheet of paper over the screen ---------- */
 // panel({ t: title, s: line under it, w: ''|'n'|'w'|'x', b: [nodes], f: [buttons], drop: files => …, close: () => … })
 function panel(o) {
-  const hl = h('div.hlp', { role: 'status' }), bd = h('div.bd'), ft = h('footer'), ti = h('h2', o.t || ''), su = h('p', o.s || ''), hd = h('header', h('div', ti, su), h('button.cx', { type: 'button', 'aria-label': 'Close', onclick: () => P.ask() }, '✕')), pl = h('div.pl' + (o.w ? '.' + o.w : ''), { role: 'dialog', 'aria-modal': 'true', 'aria-label': o.t || '' }, hd, bd, ft, hl), ov = h('div.ov', pl), was = document.activeElement;
+  const hl = h('div.hlp', { role: 'status' }), bd = h('div.bd'), ft = h('footer'), ti = h('h2', o.t || ''), su = h('p', o.s || ''), hd = h('header', h('div', ti, su), /^[wx]$/.test(o.w || '') && !SOLO ? h('button.cl', { type: 'button', 'aria-label': 'Calculator on the side', title: 'Calculator', 'aria-pressed': String(sideOn()), onclick: sideToggle }, calcIcon()) : null, h('button.cx', { type: 'button', 'aria-label': 'Close', onclick: () => P.ask() }, '✕')), pl = h('div.pl' + (o.w ? '.' + o.w : ''), { role: 'dialog', 'aria-modal': 'true', 'aria-label': o.t || '' }, hd, bd, ft, hl), ov = h('div.ov', pl), was = document.activeElement;
   const P = { el: pl, bd, ft, o, dirty: false,
     title: (t, s) => { ti.textContent = t; if (s !== undefined) { su.textContent = s; su.hidden = !s; } }, body: (...n) => { bd.replaceChildren(...n.flat().filter(x => x != null && x !== false && x !== '')); bd.scrollTop = 0; hl.textContent = ''; return P; }, foot: (...n) => { ft.replaceChildren(...n.flat().filter(Boolean)); ft.hidden = !ft.childNodes.length; return P; },
     close: () => { if (P.gone) return; P.gone = 1; ov.remove(); S.panels = S.panels.filter(x => x !== P); document.body.style.overflow = S.panels.length ? 'hidden' : ''; if (o.close) o.close(); try { if (was && was.isConnected) was.focus({ preventScroll: true }); } catch (e) { /* the button is gone */ } },
@@ -271,7 +271,7 @@ async function known(P, a, r, paint, ms) {
 }
 const topPanel = () => S.panels[S.panels.length - 1] || null;
 function sure(t, s, yes, fn, d) { const P = panel({ t, w: 'n', focus: 0, b: [h('p', s)], f: [btn(yes, b => press(b, async () => { P.close(); await fn(); }), d ? 'd' : 'f'), btn('Cancel', () => P.close())] }); return P; }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (S.panels.length) { e.preventDefault(); topPanel().ask(); } else if ($('fbx')) closeFind(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !(SD.el && SD.el.contains(e.target))) { if (S.panels.length) { e.preventDefault(); topPanel().ask(); } else if ($('fbx')) closeFind(); } });
 
 /* ---------- boxes to fill in ---------- */
 // F({ k, l, y: type, v, ph, help, opt, items, area, max, job }) · types: text area money num date pick chips check stars email tel
@@ -342,8 +342,8 @@ async function withToday(m, hs, plain) {
   try { const r = await api('pack', { h: hs, w: [m, 'today'] }, 120000), t = r.r.today; if (t && t.h === hs) got(hs, 'today', t); if (r.r[m]) return r.r[m]; if (r.err[m]) throw new Bad(r.err[m]); return plain(); } catch (e) { if (e.code === 'bad_action') { S.noPack = 1; loadToday(); return plain(); } throw e; }
 }
 async function show() {
-  if (!S.key) return; const q = readHash(); if (q.h) S.h = q.h; S.at = q.at; S.m = q.m; if (isOffice() && !(SCR[S.m] || {}).office) S.m = 'today'; if (S.h) ls('bpo_h', S.h);
-  const my = ++runNo, k = S.m + '|' + S.h, X = SCR[S.m]; drawTop();
+  if (!S.key) return; const q = readHash(); if (S.m !== q.m && !['tools', 'calc'].includes(S.m)) S.prev = { m: S.m, h: S.h }; if (q.h) S.h = q.h; S.at = q.at; S.m = q.m; if (isOffice() && !(SCR[S.m] || {}).office) S.m = 'today'; if (S.h) ls('bpo_h', S.h);
+  const my = ++runNo, k = S.m + '|' + S.h, X = SCR[S.m]; drawTop(); sideSync();
   if (!X.load) { X.draw(null, main()); at_(); return; }
   let d = S.D[k]; if (!d) { d = await kept('d:' + k); if (my !== runNo) return; if (d) S.D[k] = d; }
   if (d && (!X.ok || X.ok(d))) { X.draw(d, main()); at_(); } else main().replaceChildren(h('div.empty.ctr', h('span.spin'), h('p.gap', 'Getting it from the sheet…')));
@@ -366,7 +366,7 @@ let aheadT = 0;
 function ahead(hs) { clearTimeout(aheadT); aheadT = setTimeout(() => aheadNow(hs).catch(() => {}), 1500); }
 const idle = async () => { for (let i = 0; i < 60 && (S.busy > 0 || document.visibilityState !== 'visible'); i++) await new Promise(ok => setTimeout(ok, 500)); return S.busy <= 0 && document.visibilityState === 'visible'; };
 async function aheadNow(hs) {
-  if (S.ah || !S.key || S.noPack || navigator.onLine === false) return; S.ah = 1;
+  if (S.ah || SOLO || !S.key || S.noPack || navigator.onLine === false) return; S.ah = 1;
   try {
     const list = [hs].concat(houses().filter(x => ['build', 'bid', 'sale', ''].includes(x.st || '')).map(x => x.h), OWN).filter((x, i, a) => x && a.indexOf(x) === i);
     for (const x of list) {
@@ -406,7 +406,7 @@ function drawTop() {
   const t = $('top'); if (!t.firstChild) {
     const f = h('input', { type: 'search', id: 'fin', placeholder: 'Find: plumber, floor, permit, Home Depot', 'aria-label': 'Find anything', autocomplete: 'off', oninput: () => findNow(), onfocus: () => findNow() });
     f.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { const b = $('fbx') && $('fbx').querySelector('button'); if (b) { e.preventDefault(); b.focus(); } } if (e.key === 'Enter') { const b = $('fbx') && $('fbx').querySelector('button'); if (b) b.click(); } });
-    t.append(h('img', { src: 'icons/logo.png', alt: 'BreezePoint' }), h('label.vh', { for: 'hs' }, 'Which house'), h('select', { id: 'hs', onchange: e => { const v = e.target.value; if (v === '+') { e.target.value = S.h; openWin('jobs', 'new'); return; } if (v === '-') { e.target.value = S.h; awayList(); return; } go(v === OWN ? 'today' : ['ask', 'contract', 'cost'].includes(S.m) ? 'today' : S.m, v); } }), h('div.fnd', f), h('span.ld', { id: 'ld' }), h('button', { type: 'button', id: 'bnp', 'aria-pressed': 'false', onclick: () => hideP(!document.body.classList.contains('np')) }, 'Hide prices'), h('button', { type: 'button', id: 'bxp', onclick: () => { const on = document.body.classList.toggle('why'); ls('bpo_why', on ? '1' : null); $('bxp').setAttribute('aria-pressed', String(on)); } }, 'Explain it'), h('button.who', { type: 'button', id: 'bwho', onclick: whoMenu }));
+    t.append(h('img', { src: 'icons/logo.png', alt: 'BreezePoint' }), h('label.vh', { for: 'hs' }, 'Which house'), h('select', { id: 'hs', onchange: e => { const v = e.target.value; if (v === '+') { e.target.value = S.h; openWin('jobs', 'new'); return; } if (v === '-') { e.target.value = S.h; awayList(); return; } go(v === OWN ? 'today' : ['ask', 'contract', 'cost'].includes(S.m) ? 'today' : S.m, v); } }), h('div.fnd', f), h('span.ld', { id: 'ld' }), h('button', { type: 'button', id: 'bcl', 'aria-pressed': 'false', onclick: sideToggle }, 'Calculator'), h('button', { type: 'button', id: 'bnp', 'aria-pressed': 'false', onclick: () => hideP(!document.body.classList.contains('np')) }, 'Hide prices'), h('button', { type: 'button', id: 'bxp', onclick: () => { const on = document.body.classList.toggle('why'); ls('bpo_why', on ? '1' : null); $('bxp').setAttribute('aria-pressed', String(on)); } }, 'Explain it'), h('button.who', { type: 'button', id: 'bwho', onclick: whoMenu }));
     if (ls('bpo_np')) hideP(true);
     if (ls('bpo_why')) document.body.classList.add('why'); $('bxp').setAttribute('aria-pressed', String(document.body.classList.contains('why')));
   }
@@ -825,15 +825,17 @@ FORM.w9 = async (it, box, P) => {
 };
 async function w9Panel(up) {
   if (up) { deskOpen({ kind: 'w9', st: 'ready', keepX: {} }); return; }
-  const P = panel({ t: 'W-9s', s: 'Everybody you paid in the last 12 months or hired now. Stores and suppliers don’t need one.', w: 'w', focus: 0, b: [h('span.spin')], drop: fs => { P.close(); papersIn(fs, 'w9'); } }); let L = null; const pick = {};
+  const P = panel({ t: 'W-9s', s: 'Everybody you paid in the last 12 months or hired now. Stores and suppliers don’t need one.', w: 'w', focus: 0, b: [h('span.spin')], drop: fs => { P.close(); papersIn(fs, 'w9'); } }); let L = null; const pick = {}, hand = {};
+  // who gets the email: a check in the box, no W-9 here. Whoever has one falls out by himself, however he got it
+  const chosen = () => L.list.filter(o => pick[o.key] && !o.ok && o.em);
   const miss = o => !o.ok && !o.small && !o.maybe, rank = o => (o.ok ? 3 : o.small ? 2 : o.maybe ? 1 : 0);
-  const draw = () => { const no = L.list.filter(miss), n = () => Object.keys(pick).filter(k => pick[k]).length; if (!P.set && !L.left) { no.forEach(o => { pick[o.key] = !!o.em && !o.asked; }); P.set = 1; }
+  const draw = () => { const no = L.list.filter(miss), n = () => chosen().length; L.list.forEach(o => { if (o.ok || (pick[o.key] && !hand[o.key] && !miss(o))) { delete pick[o.key]; delete hand[o.key]; } }); if (!P.set && !L.left) { no.forEach(o => { pick[o.key] = !!o.em && !o.asked; }); P.set = 1; }
     const go2 = btn('', () => sendW9(), 'f'), cnt = () => { go2.textContent = 'Send to ' + n(); go2.disabled = !n(); }, y = P.bd.scrollTop; P.title('W-9s', L.left ? 'One moment, I’m still looking.' : no.length ? plural(no.length, 'is', 'are') + ' missing, ' + L.list.filter(o => o.ok).length + ' here. You want them by ' + day(L.last) + '.' : 'All here.');
     const st = o => (o.ok ? h('button.lk', { type: 'button', onclick: () => w9Look(o, reload) }, 'Here, ' + day(o.at)) : o.wait ? 'New one asked for on ' + dayS(o.wait) : o.small ? 'Not needed, under ' + usd(L.min) : o.maybe ? 'Only if you paid him in ' + L.py : [o.asked ? 'Asked ' + dayS(o.asked) + (o.n > 1 ? ', ' + o.n + ' times' : '') : L.left ? 'Looking…' : 'Missing', o.in && !L.left ? h('small', h('button.lk', { type: 'button', onclick: () => w9Look(o, reload) }, 'Look in his folder')) : null]);
-    P.body(h('p.sm.dim', 'A W-9 stays good until his name, address or tax number changes. So only those who never sent one are asked, and only if they got ' + usd(L.min) + ' or more in ' + L.py + ' or work for you now.'), L.left ? h('div.bar', h('span.spin'), 'I’m looking through the folders for W-9s that are here already. ' + plural(L.left, 'company', 'companies') + ' to go.') : null, L.und && L.und.n + L.loose.n + ((L.same || {}).n || 0) ? h('div.note.y', L.same && L.same.n ? h('b', plural(L.same.n, 'payment stands', 'payments stand') + ' in the sheet two ways. Is it the same money? ') : null, L.und.n ? h('b', plural(L.und.n, 'payment', 'payments') + ' to subs, ' + usd(L.und.a) + ' together, ' + (L.und.n === 1 ? 'has' : 'have') + ' no date. ') : null, L.und.n ? 'They aren’t counted in “Paid in ' + L.py + '”. ' : null, L.loose.n ? plural(L.loose.n, 'entry for work has', 'entries for work have') + ' no company. ' : null, h('div.rowb', btn('Look at them', () => payCheckPanel(L.py, reload), 's'))) : null, h('div.tw', h('table.hd', h('thead', h('tr', h('th', ''), h('th', 'Company'), h('th', 'Email'), h('th.num', 'Paid in ' + L.py), h('th', 'W-9'))), h('tbody', L.list.slice().sort((a, b) => rank(a) - rank(b)).map(o => h('tr', h('td', o.ok ? '✓' : h('input', { type: 'checkbox', checked: !!pick[o.key], disabled: !o.em, 'aria-label': o.t, style: 'width:20px;height:20px', onchange: e => { pick[o.key] = e.target.checked; cnt(); } })), h('td', h('b', o.t), h('small', o.jobs.join(', '))), h('td', o.em || (o.ok || o.small ? '' : btn(o.in ? 'Type in his email' : 'Put him in Contacts', async () => { await needPeople().catch(() => {}); contactPanel(o.in ? people().find(p => p.key === o.key) || { key: o.key, t: o.t } : null, reload, { c: o.t }); }, 's'))), h('td.num', M(o.paid), o.nd ? h('small', h('button.lk', { type: 'button', onclick: () => payCheckPanel(L.py, reload, o.key) }, '+ ' + usd(o.nd) + ', no date')) : null, o.tw ? h('small', h('button.lk', { type: 'button', onclick: () => payCheckPanel(L.py, reload, o.key) }, usd(o.tw) + ': the same money?')) : null), h('td' + (miss(o) && !L.left && !o.asked ? '.y' : miss(o) && o.n > 1 ? '.r' : ''), st(o))))))));
+    P.body(h('p.sm.dim', 'A W-9 stays good until his name, address or tax number changes. So only those who never sent one are asked, and only if they got ' + usd(L.min) + ' or more in ' + L.py + ' or work for you now.'), L.left ? h('div.bar', h('span.spin'), 'I’m looking through the folders for W-9s that are here already. ' + plural(L.left, 'company', 'companies') + ' to go.') : null, L.und && L.und.n + L.loose.n + ((L.same || {}).n || 0) ? h('div.note.y', L.same && L.same.n ? h('b', plural(L.same.n, 'payment stands', 'payments stand') + ' in the sheet two ways. Is it the same money? ') : null, L.und.n ? h('b', plural(L.und.n, 'payment', 'payments') + ' to subs, ' + usd(L.und.a) + ' together, ' + (L.und.n === 1 ? 'has' : 'have') + ' no date. ') : null, L.und.n ? 'They aren’t counted in “Paid in ' + L.py + '”. ' : null, L.loose.n ? plural(L.loose.n, 'entry for work has', 'entries for work have') + ' no company. ' : null, h('div.rowb', btn('Look at them', () => payCheckPanel(L.py, reload), 's'))) : null, h('div.tw', h('table.hd', h('thead', h('tr', h('th', ''), h('th', 'Company'), h('th', 'Email'), h('th.num', 'Paid in ' + L.py), h('th', 'W-9'))), h('tbody', L.list.slice().sort((a, b) => rank(a) - rank(b)).map(o => h('tr', h('td', o.ok ? '✓' : h('input', { type: 'checkbox', checked: !!pick[o.key], disabled: !o.em, 'aria-label': o.t, style: 'width:20px;height:20px', onchange: e => { pick[o.key] = e.target.checked; hand[o.key] = 1; cnt(); } })), h('td', h('b', o.t), h('small', o.jobs.join(', '))), h('td', o.em || (o.ok || o.small ? '' : btn(o.in ? 'Type in his email' : 'Put him in Contacts', async () => { await needPeople().catch(() => {}); contactPanel(o.in ? people().find(p => p.key === o.key) || { key: o.key, t: o.t } : null, reload, { c: o.t }); }, 's'))), h('td.num', M(o.paid), o.nd ? h('small', h('button.lk', { type: 'button', onclick: () => payCheckPanel(L.py, reload, o.key) }, '+ ' + usd(o.nd) + ', no date')) : null, o.tw ? h('small', h('button.lk', { type: 'button', onclick: () => payCheckPanel(L.py, reload, o.key) }, usd(o.tw) + ': the same money?')) : null), h('td' + (miss(o) && !L.left && !o.asked ? '.y' : miss(o) && o.n > 1 ? '.r' : ''), st(o))))))));
     P.foot(go2, btn('Upload W-9s', () => { P.close(); w9Panel(1); }), btn('Read the email first', () => panel({ t: L.subject, s: 'Each one gets his own private link. It opens right on the W-9.', w: 'n', focus: 0, b: [h('p.pre', L.text)] }))); cnt(); P.bd.scrollTop = y; };
-  const sendW9 = () => { const keys = Object.keys(pick).filter(k => pick[k]); sure('Send ' + plural(keys.length, 'email', 'emails') + '?', 'Each company gets your text with its own link.', 'Send', async () => { const r = await api('w9Send', { keys }, 300000); toast(plural(r.sent.length, 'email', 'emails') + ' sent' + (r.failed.length ? ', ' + r.failed.length + ' not: ' + r.failed.slice(0, 3).map(f => f.t).join(', ') : '') + (r.more ? '. ' + r.more.length + ' can go out tomorrow, Google allows 100 a day' : '') + '.', { ms: 9000 }); keys.forEach(k => { pick[k] = false; }); L = await api('w9'); draw(); refresh(); }); };
-  const reload = async () => { try { const r = await known(P, 'w9', {}, (d, twice) => { L = d; if (twice) { Object.keys(pick).forEach(k => delete pick[k]); P.set = 0; } draw(); }); if (!r) return; L = r; await marks(); } catch (e) { if (!P.gone) oops(e); } };
+  const sendW9 = () => { const to = chosen(), keys = to.map(o => o.key); if (!keys.length) return; sure('Send ' + plural(keys.length, 'email', 'emails') + '?', 'It goes to: ' + to.map(o => o.t).join('; ') + '. Each one gets your text with his own link.', 'Send', async () => { const r = await api('w9Send', { keys }, 300000); toast(plural(r.sent.length, 'email', 'emails') + ' sent' + (r.failed.length ? ', ' + r.failed.length + ' not: ' + r.failed.slice(0, 3).map(f => f.t).join(', ') : '') + (r.more ? '. ' + r.more.length + ' can go out tomorrow, Google allows 100 a day' : '') + ((r.have || []).length ? '. Left out, his W-9 is here: ' + r.have.map(x => x.t).join(', ') : '') + '.', { ms: 9000 }); keys.forEach(k => { pick[k] = false; }); L = await api('w9'); draw(); refresh(); }); };
+  const reload = async () => { try { const r = await known(P, 'w9', {}, (d, twice) => { L = d; if (twice) { Object.keys(pick).forEach(k => { delete pick[k]; delete hand[k]; }); P.set = 0; } draw(); }); if (!r) return; L = r; await marks(); } catch (e) { if (!P.gone) oops(e); } };
   const marks = async () => { while (L.left && !P.gone) { const r = await api('w9Marks', {}, 90000); if (r.left >= L.left) break; L = Object.assign(L, { list: r.list, left: r.left }); r.list.forEach(o => { if (o.ok) pick[o.key] = false; }); if (!P.gone) draw(); } if (!P.gone && L.left) { L.left = 0; draw(); } };
   await reload();
 }
@@ -1638,11 +1640,41 @@ SCR.look = { office: 1, draw: (d, B) => {
 } };
 
 /* ---------- calculators: the same ones as on the phone ---------- */
-let CALC = null; const calcLib = () => CALC || (CALC = (window.TOOLS ? Promise.resolve() : addJs('calc.js?v=ee974abe')).catch(e => { CALC = null; throw e; }));
+let CALC = null; const calcLib = () => CALC || (CALC = (window.TOOLS ? Promise.resolve() : addJs('calc.js?v=36ade26a')).catch(e => { CALC = null; throw e; }));
 SCR.calc = { office: 1, draw: async (d, B) => {
-  const a = S.at; S.at = ''; const t = h('div', { id: 'tl' }); B.replaceChildren(h('div.rowb', btn('‹ Tools', () => go('tools')), h('span.sp', { style: 'flex:1' })), h('div.pn', { style: 'max-width:62rem;width:100%;margin:0 auto' }, t)); t.append(h('span.spin')); try { await calcLib(); } catch (e) { t.replaceChildren(h('p', say(e))); return; } if (S.m !== 'calc') return; t.replaceChildren();
-  S.calc = TOOLS.mount(t, { touch: false, toast, start: a || undefined, get: k => ls('bpo_' + k), set: (k, v) => ls('bpo_' + k, v), load: p => api('win:toolData', { project: p }), measure: (p, items) => api('win:toolMeasure', { project: p, items }), share: x => copy(x), pdf: async (make, name) => { await pdfLib(); const D = make(window.jspdf.jsPDF); saveBlob(D.output('blob'), name); toast('PDF saved.'); }, prices: 1, offers: { list: q => api('offer', { act: 'list', h: q || S.h }), save: o => api('offer', { ...o, h: o.h || S.h }), gone: id => api('offer', { act: 'gone', id }) } }); S.calc.refresh('', true).then(() => { if (!isOffice() && S.m === 'calc') S.calc.house((houseOf(S.h) || {}).street || S.h); });
+  const a = S.at; S.at = ''; const t = h('div', { id: 'tl' }); B.replaceChildren(h('div.rowb.nosolo', btn('‹ Tools', () => go('tools')), h('span.sp', { style: 'flex:1' }), btn('Keep it on the side', () => { const n = S.prev && S.prev.m !== 'calc' ? S.prev : { m: 'today', h: S.h }; ls('bpo_side', '1'); go(n.m, n.h); }), btn('Its own window', sideOwn)), h('div.pn', { style: 'max-width:62rem;width:100%;margin:0 auto' }, t)); t.append(h('span.spin')); try { await calcLib(); } catch (e) { t.replaceChildren(h('p', say(e))); return; } if (S.m !== 'calc') return; t.replaceChildren();
+  const ta = S.calc = calcMount(t, a || (SOLO ? calcLast() : '')); ta.refresh('', true).then(() => { if (S.m === 'calc' && S.calc === ta) calcHouse(ta); });
 } };
+
+/* =========================================================
+   THE CALCULATOR ON THE SIDE: it stays next to every screen, sheet of paper and big window. Or in a small window of its own
+   ========================================================= */
+const SOLO = window.name === 'bpcalc', SD = { el: null, ta: null, h: '' }, sideWide = () => innerWidth >= 1080;
+const calcIcon = () => { const e = h('span.ci', { 'aria-hidden': 'true' }); e.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg>'; return e; };
+// the same calculator as under Tools: what he typed in one is there in the other
+function calcMount(t, start, more) {
+  return TOOLS.mount(t, { ...more, touch: false, toast, start: start || undefined, get: k => ls('bpo_' + k), set: (k, v) => ls('bpo_' + k, v), load: p => api('win:toolData', { project: p }), measure: (p, items) => api('win:toolMeasure', { project: p, items }), share: x => copy(x), pdf: async (make, name) => { await pdfLib(); const D = make(window.jspdf.jsPDF); saveBlob(D.output('blob'), name); toast('PDF saved.'); }, prices: 1, offers: { list: q => api('offer', { act: 'list', h: q || S.h }), save: o => api('offer', { ...o, h: o.h || S.h }), gone: id => api('offer', { act: 'gone', id }) } });
+}
+const calcLast = () => { try { return JSON.parse(ls('bpo_tl_state') || '{}').last || 'num'; } catch (e) { return 'num'; } };      // the one he used last, else the plain one
+const calcHouse = ta => { if (!isOffice() && ta) ta.house((houseOf(S.h) || {}).street || S.h); };
+const sideOn = () => !!ls('bpo_side') && !SOLO && S.m !== 'calc' && !!S.key;      // under Tools it is the same calculator, only bigger
+// shows it or puts it away, as it should be right now
+function sideSync(pressed) {
+  const on = sideOn(), b = $('bcl'); if (b) b.setAttribute('aria-pressed', String(on)); document.querySelectorAll('.cl').forEach(x => x.setAttribute('aria-pressed', String(on))); document.body.classList.toggle('sided', on); if ($('top').offsetHeight) $('tabs').style.top = $('top').offsetHeight + 'px';
+  if (!on) { if (SD.el) { SD.el.remove(); SD.el = SD.ta = null; } return; }
+  if (SD.el) { if (SD.ta && SD.h !== S.h) { SD.h = S.h; calcHouse(SD.ta); } return; }
+  const t = h('div', { id: 'tl' }, h('span.spin')), el = SD.el = h('aside', { id: 'side', 'aria-label': 'Calculator' }, h('header', calcIcon(), h('b', 'Calculator'), h('button', { type: 'button', onclick: sideOwn }, 'Its own window'), h('button', { type: 'button', 'aria-label': 'Close the calculator', onclick: () => sideSet(0) }, '✕')), h('div.sbd', t)); document.body.append(el); SD.h = S.h;
+  calcLib().then(() => { if (SD.el !== el) return; t.replaceChildren(); const ta = SD.ta = calcMount(t, calcLast(), { side: 1, mine: pressed }); if (pressed) { t.tabIndex = -1; t.focus({ preventScroll: true }); } ta.refresh('', true).then(() => { if (SD.ta === ta) calcHouse(ta); }); }).catch(e => { if (SD.el === el) t.replaceChildren(h('p', say(e))); });
+}
+function sideSet(on) { ls('bpo_side', on ? '1' : null); sideSync(1); }
+const sideToggle = () => sideSet(!ls('bpo_side'));
+window.addEventListener('resize', () => { if (S.key && $('top').offsetHeight) $('tabs').style.top = $('top').offsetHeight + 'px'; });
+// a small window he can put anywhere, also on a second screen
+function sideOwn() {
+  const w = window.open(location.pathname + '#/calc/' + encodeURIComponent(S.h || OWN), 'bpcalc', 'popup=yes,width=470,height=' + Math.min(900, screen.availHeight - 40) + ',left=' + Math.max(0, (window.screenX || 0) + outerWidth - 480) + ',top=' + (window.screenY || 0)); if (!w) { toast('The browser didn’t let the small window open. Allow pop-ups for this page, then press it again.', { ms: 9000 }); return; }
+  w.focus(); if (ls('bpo_side')) sideSet(0);
+}
+if (SOLO) { document.documentElement.classList.add('solo'); document.title = 'Calculator'; }
 
 /* =========================================================
    THE WINDOWS OF THE SHEET, inside the program: estimate, compare prices, plans, closing, report for the accountant, budget.
@@ -1667,7 +1699,7 @@ async function libText(n) { const r = await fetch('lib/' + n); if (!r.ok) throw 
 async function pagesOf(b) { const box1 = h('div', { style: 'position:fixed;left:-3000px;top:0;width:900px;height:600px;overflow:auto' }); document.body.append(box1); try { await KIT.viewer(box1, { pages: 15 }).show(b); const out = []; for (const i of box1.querySelectorAll('img')) { if (!i.complete) await new Promise(ok => { i.onload = i.onerror = ok; }); const c = document.createElement('canvas'), k = Math.min(1, 1500 / (i.naturalWidth || 1)); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); out.push(c.toDataURL('image/jpeg', 0.86)); c.width = c.height = 0; } if (!out.length) throw new Bad('no_paper'); return out; } finally { box1.remove(); } }
 function openWin(w, v, o) { shows('This window', () => openWin1(w, v, o)); }
 async function openWin1(w, v, o) {
-  o = o || {}; v = v || ''; if (WN) WN.close(1); closeFind(); const H = o.house ? houseOf(o.house) : null, ti = h('h2', (WT[w] || {})[v] || 'BreezePoint', H && w !== 'cpa' ? ', ' + H.h : ''), cl = h('button', { type: 'button', onclick: () => W.ask() }, '✕ Close'), ld = h('div.ld2', h('span.spin')), fr = h('iframe', { title: ti.textContent, sandbox: 'allow-scripts allow-downloads allow-popups allow-popups-to-escape-sandbox allow-modals allow-forms' }), root = h('div', { id: 'wn' }, h('header', ti, cl), fr, ld), was = document.activeElement;
+  o = o || {}; v = v || ''; if (WN) WN.close(1); closeFind(); const H = o.house ? houseOf(o.house) : null, ti = h('h2', (WT[w] || {})[v] || 'BreezePoint', H && w !== 'cpa' ? ', ' + H.h : ''), cl = h('button', { type: 'button', onclick: () => W.ask() }, '✕ Close'), ld = h('div.ld2', h('span.spin')), fr = h('iframe', { title: ti.textContent, sandbox: 'allow-scripts allow-downloads allow-popups allow-popups-to-escape-sandbox allow-modals allow-forms' }), root = h('div', { id: 'wn' }, h('header', ti, h('button.cl', { type: 'button', 'aria-pressed': String(sideOn()), onclick: sideToggle }, 'Calculator'), cl), fr, ld), was = document.activeElement;
   const W = WN = { w, busy: 0, wrote: 0, close: q => { if (WN !== W) return; WN = null; window.removeEventListener('message', on); root.remove(); document.body.style.overflow = S.panels.length ? 'hidden' : ''; try { if (was && was.isConnected) was.focus({ preventScroll: true }); } catch (e) { /* gone */ } if (W.wrote && !q) { if (S.find) S.find.old = 1; delete CNT['est:' + (o.house || S.h)]; pplStale(); needLists(1).catch(() => {}); refresh(); } if (o.done) o.done(); }, ask: () => { if (W.busy) { toast('One moment, it’s still saving.'); setTimeout(() => { if (WN === W && !W.busy) W.close(); }, 1500); return; } W.close(); } };
   const plan = H && H.plan, once = {}, WRITE = /save|set|new|hire|no$|gone|mark|answer|tick|apply|measure|price$|why|send|discard|drop/i, say1 = (id, ok, r) => { if (WN === W && fr.contentWindow) fr.contentWindow.postMessage({ bpo: 1, id, ok, r }, '*'); };
   const on = async e => {
@@ -1710,7 +1742,7 @@ function showLogin(msg) {
 }
 function start() { const L = $('in'); if (L) L.remove(); $('app').hidden = false; S.h = readHash().h || ls('bpo_h') || ''; S.last = Date.now(); show().then(() => setTimeout(warm, 1200)); }
 // what he most likely opens next is fetched quietly, one after the other
-async function warm() { if (S.warm || !S.key) return; S.warm = 1; const hs = S.h, get = async (m, f) => { const k = m + '|' + hs; if (S.D[k] || S.h !== hs || !S.key) return; try { const d = await f(); S.D[k] = d; keep('d:' + k, d); } catch (e) { /* it comes when he opens it */ } }; await needFind().catch(() => {}); await needPeople().catch(() => {}); if (S.noPack && hs && hs !== OWN) { await get('house', () => api('house', { h: hs })); await get('bids', () => api('bids', { h: hs }, 90000)); await get('money', () => api('money', { h: hs })); } await needShop().catch(() => {}); await needLists().catch(() => {}); }
+async function warm() { if (S.warm || !S.key || SOLO) return; S.warm = 1; const hs = S.h, get = async (m, f) => { const k = m + '|' + hs; if (S.D[k] || S.h !== hs || !S.key) return; try { const d = await f(); S.D[k] = d; keep('d:' + k, d); } catch (e) { /* it comes when he opens it */ } }; await needFind().catch(() => {}); await needPeople().catch(() => {}); if (S.noPack && hs && hs !== OWN) { await get('house', () => api('house', { h: hs })); await get('bids', () => api('bids', { h: hs }, 90000)); await get('money', () => api('money', { h: hs })); } await needShop().catch(() => {}); await needLists().catch(() => {}); }
 // A newer version: looked for every 10 minutes and when he comes back to the window. It loads by itself when nothing is open, else he is asked
 const SWR = { r: null, at: 0, new: 0 };
 function lookNew(now) { if (!SWR.r || (!now && Date.now() - SWR.at < 6e5) || navigator.onLine === false) return Promise.resolve(); SWR.at = Date.now(); return SWR.r.update().catch(() => {}); }
@@ -1725,4 +1757,4 @@ window.addEventListener('online', () => { if (S.off) refresh(); }); window.addEv
 boot();
 
 
-/* 472495053a */
+/* 754930e0e3 */
