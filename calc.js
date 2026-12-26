@@ -270,6 +270,8 @@ var TOOLS = (function () {
     mk: { big: "Price to ask", profit: "Left for you", margin: "That is of the price", mk: "Markup on your cost", sf: "Per sq ft, price", sfc: "Per sq ft, your cost", tip: "Markup is counted on the cost, margin on the price: 45% markup is a 31% margin." },
     sp: { big: "Space between", n: "Pieces", oc: "Center to center", marks: "Marks from the left end to each center", bad: "They don\u2019t fit. Use fewer or thinner pieces.", tip: "Railings: a 4\u2033 ball must not fit through, so keep the space under 4\u2033." },
     cv: { ftin: "Feet and inches", inch: "Inches", ft: "Feet", mm: "mm", m: "m", sf: "Square feet", m2: "Square meters" },
+    fx: { h: "Missing numbers", left: function (m, r) { return [m ? m + " missing" : "", r ? r + " to check" : ""].filter(Boolean).join(", "); }, sub: function (m, r) { return (m ? m + (m === 1 ? " number is" : " numbers are") + " missing" : "") + (m && r ? ", " : "") + (r ? r + " to check" : ""); }, hint: "Go with the tape. Type what you measure, or press \u2713 Right when the number is right.", all: "Nothing is missing. Everything is checked.", right: "Right", undo: "Undo", why: "From the plans: ", sheet: "Sheet ", zero: "not counted yet", use: function (s) { return "missing, I count with " + s; }, out: "Outside & roof", found: "Foundation", noTape: "Not with a tape", noTapeH: "These come from the plans or from your supplier: roof lumber, areas of walls. Press \u2713 Right, or type the number. Long ones are easier on the computer.", list: "Several lengths. Change them on the computer, or press \u2713 Right.", l: "Length", w: "Width", sf: "or sq ft", n: "how many", roomH: "Length and width give the size. For an odd shape type the sq ft.", empty: "Type a number first, or press \u2713 Right.", both: "Type both sides.", old: "This needs the newest script in the sheet (10.6).", offline: "No signal, and this list was not opened before. Try again with signal.",
+      k: { w: "Width", h: "Height", ht: "Height", len: "Length", width: "Width", thick: "How thick", span: "Span", drop: "How deep", tile_ht: "Tile height", area: "Size", perim: "Around the room", ceil_ht: "Ceiling height", count: "How many", qty: "How much", splash_len: "Backsplash length", shelving_lf: "Shelf length", base_lf: "Baseboard length", guard_lf: "Railing length", handrail_lf: "Handrail length", gable_area: "Gable size", gross_area: "Wall size", net_area: "Wall size without windows and doors", sf_plan: "Floor size", size: "Lumber size", "CEIL.len": "Tray, length", "CEIL.width": "Tray, width", "CEIL.drop": "Tray, how deep" } },
     hs: { hint: "Tap a line to see the plan number or type what you measured.", find: "Find a room, wall or window", plan: "Plan", meas: "Measured", save: "Save", saved: "Saved. The estimate uses it now.", queued: "Saved on this phone. It goes to the sheet when there is signal.", undo: "Go back to the plan number", waiting: function (n) { return n + " measurement" + (n === 1 ? "" : "s") + " not sent yet"; }, sendNow: "Send now", failed: "Not sent. It will try again.", none: "No houses yet. Put the plans in with \ud83d\udcd0 Plans \u2192 Project data.", offline: "No signal, and this house was not opened before. Try again with signal.", loading: "Loading\u2026", tryAgain: "Try again", use: "Use it in", pick: "Which house?", how: "A house shows here once its plans are in the sheet: \ud83d\udcd0 Plans \u2192 Project data.", refresh: "Get the newest numbers", old: "This needs the newest script in the sheet (8.4).",
       kinds: { ROOM: "Rooms", WALL: "Walls", OPEN: "Windows & doors", FOUND: "Foundation", SLAB: "Slabs", STAIR: "Stairs", CEIL: "Ceilings", ROOF: "Roof" },
       f: { l: "Length", w2: "Width", ceil_ht: "Ceiling height", len: "Length", ht: "Height", w: "Width", h: "Height", thick: "Thickness", width: "Width", area: "Square feet", risers: "Steps up", riser_ht: "Step height", tread: "Tread depth", opening_len: "Opening length", opening_w: "Opening width", drop: "Drop", pitch: "Pitch", slope_area: "Roof area" } },
@@ -659,23 +661,24 @@ var TOOLS = (function () {
 
   // ---------- one calculator on the page ----------
   function mount(root, host) {
-    var S = {}, view = "", D = null, Q = [], cur = null, H = { kind: "ROOM", find: "", lv: "", open: "" }, loading = false, fail = "";
+    var S = {}, view = "", D = null, Q = [], cur = null, H = { kind: "ROOM", find: "", lv: "", open: "", fix: 0, fl: "" }, loading = false, fail = "", FX = null, fxBusy = false, fxFail = "";
     try { S = JSON.parse(host.get("tl_state") || "{}") || {}; } catch (x) { S = {}; }
     S.v = S.v || {};
     try { Q = JSON.parse(host.get("tl_q") || "[]") || []; } catch (x) { Q = []; }
     try { D = JSON.parse(host.get("tl_house") || "null"); } catch (x) { D = null; }
+    try { FX = JSON.parse(host.get("tl_fix") || "null"); } catch (x) { FX = null; }
     function keep() { host.set("tl_state", JSON.stringify(S)); }
     function V(id) { return S.v[id] = S.v[id] || {}; }
 
     root.innerHTML = '<div class="tl' + (host.touch ? " touch" : "") + '"><div class="tl-top"><button type="button" class="tl-back"></button><h1></h1><button type="button" class="tl-house"></button></div><div class="tl-body"></div><div class="tl-exf" hidden></div><div class="tl-help" role="status" hidden></div><div class="tl-pad" hidden></div><div class="tl-wrap" hidden><div class="tl-sheet"></div></div></div>';
     var box = root.firstChild, body = box.querySelector(".tl-body"), pad = box.querySelector(".tl-pad"), exf = box.querySelector(".tl-exf"), helpEl = box.querySelector(".tl-help"), wrap = box.querySelector(".tl-wrap"), sheet = box.querySelector(".tl-sheet");
-    box.querySelector(".tl-back").onclick = function () { if (view === "house" && H.open) { H.open = ""; draw(); } else go(""); };
+    box.querySelector(".tl-back").onclick = function () { if (view === "house" && H.open) { H.open = ""; draw(); } else if (view === "house" && H.fix) { H.fix = 0; FXK = {}; closePad(); draw(); body.scrollTop = 0; } else go(""); };
     box.querySelector(".tl-house").onclick = pickHouse;
     wrap.onclick = function (x) { if (x.target === wrap) shut(); };
     function shut() { wrap.hidden = true; sheet.innerHTML = ""; }
     function all(sel, el) { return [].slice.call((el || body).querySelectorAll(sel)); }
 
-    function go(id) { view = id; S.last = id; H.open = ""; keep(); closePad(); say0(); draw(); body.scrollTop = 0; if (host.moved) host.moved(id); }
+    function go(id) { view = id; S.last = id; H.open = ""; H.fix = 0; FXK = {}; keep(); closePad(); say0(); draw(); body.scrollTop = 0; if (host.moved) host.moved(id); }
     // the yellow line at the bottom: what the box means that he is in
     function say0() { var on = view && DEF[view] && !host.touch; helpEl.hidden = !on; helpEl.innerHTML = on ? "<span>" + e(X.pr.help0) + "</span>" : ""; }
     function explain(name, t) { if (!t) return; helpEl.hidden = false; helpEl.innerHTML = "<b>" + e(name) + "</b> <span>" + e(t) + "</span>"; }
@@ -684,8 +687,8 @@ var TOOLS = (function () {
       var x = specOf(at, k); if (x.f) explain(x.f.l || X.name[view], X.help[view + "." + k] || (x.f.l === X.f.ht ? X.help.h : "") || X.help[k] || X.help[x.f.hk] || "");
     }
     function top() {
-      box.querySelector("h1").textContent = view === "house" && H.open ? "" : view ? X.name[view] : X.title;
-      var b = box.querySelector(".tl-back"); b.hidden = !view; var bt = view === "house" && H.open ? X.name.house : X.all; b.innerHTML = "\u2039 " + e(host.touch ? X.back : bt); b.setAttribute("aria-label", bt);
+      box.querySelector("h1").textContent = view === "house" && H.open ? "" : view === "house" && H.fix ? X.fx.h : view ? X.name[view] : X.title;
+      var b = box.querySelector(".tl-back"); b.hidden = !view; var bt = view === "house" && (H.open || H.fix) ? X.name.house : X.all; b.innerHTML = "\u2039 " + e(host.touch ? X.back : bt); b.setAttribute("aria-label", bt);
       var h = box.querySelector(".tl-house"), n = D && D.project ? D.project.split(",")[0] : X.noHouse; h.textContent = n; h.hidden = !host.load || view === "feet" || view === "convert";
     }
     function draw() {
@@ -696,12 +699,13 @@ var TOOLS = (function () {
       if (view === "house") return drawHouse();
       drawTool();
     }
-    function tile(k) { return '<button type="button" data-g="' + k + '"' + (k === "feet" || k === "house" ? ' class="wide"' : "") + ">" + icon(k) + "<span>" + e(X.name[k]) + "</span></button>"; }
+    function tile(k) { return '<button type="button" data-g="' + k + '"' + (k === "feet" || k === "house" ? ' class="wide"' : "") + ">" + icon(k) + "<span>" + e(X.name[k]) + "</span>" + "</button>"; }
     function drawHome() {
       body.className = "tl-body home";
       exf.innerHTML = (host.extra || []).map(function (x, i) { return '<button type="button" class="tl-ex' + (x.wide ? " wide" : "") + '" data-ex="' + i + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + x.ic + "</svg><span>" + e(x.l) + "</span></button>"; }).join("");                                    // at the bottom, where the thumb is
-      body.innerHTML = '<div class="tl-grid">' + ORDER.map(tile).join("") + "</div><h3>" + X.withPr + '</h3><div class="tl-grid">' + PRICED.map(tile).join("") + "</div><h3>" + X.noPr + '</h3><div class="tl-grid">' + PLAIN.map(tile).join("") + "</div>" + (Q.length ? waiting() : "");
+      body.innerHTML = fxBtn() + '<div class="tl-grid">' + ORDER.map(tile).join("") + "</div><h3>" + X.withPr + '</h3><div class="tl-grid">' + PRICED.map(tile).join("") + "</div><h3>" + X.noPr + '</h3><div class="tl-grid">' + PLAIN.map(tile).join("") + "</div>" + (Q.length ? waiting() : "");
       all("[data-g]").forEach(function (b) { b.onclick = function () { go(b.getAttribute("data-g")); }; });
+      all("[data-fix]").forEach(function (b) { b.onclick = function () { go("house"); H.fix = 1; draw(); }; });
       [].forEach.call(exf.querySelectorAll("[data-ex]"), function (b) { b.onclick = function () { host.extra[+b.getAttribute("data-ex")].fn(); }; });
       wireWaiting();
     }
@@ -1042,7 +1046,7 @@ var TOOLS = (function () {
     // ---------- the house: numbers from the plans and what he measured ----------
     function overlay() {                                      // measurements still on this phone count too
       if (!D || !D.items) return; var by = {}; D.items.forEach(function (x) { by[x.i] = x; });
-      Q.forEach(function (q) { if (q.p !== D.project) return; q.items.forEach(function (m) { var it = by[m.i]; if (it) setOn(it, m); }); });
+      Q.forEach(function (q) { if (q.p !== D.project) return; q.items.forEach(function (m) { var it = by[m.i]; if (it && !m.ok) setOn(it, m); }); });
     }
     function setOn(it, m) {
       it.o = it.o || {};
@@ -1053,7 +1057,7 @@ var TOOLS = (function () {
       if (!host.load || loading) return Promise.resolve();
       loading = true; fail = ""; if (!quiet) draw();
       return host.load(project || (D && D.project) || "").then(function (r) {
-        loading = false; D = { projects: r.projects || [], project: r.project || "", items: r.items || [], co: r.co, jobs: r.jobs, prices: r.prices || {}, sf: +r.sf || 0, at: Date.now() }; overlay(); host.set("tl_house", JSON.stringify(D));
+        loading = false; D = { projects: r.projects || [], project: r.project || "", items: r.items || [], co: r.co, jobs: r.jobs, prices: r.prices || {}, sf: +r.sf || 0, at: Date.now() }; overlay(); host.set("tl_house", JSON.stringify(D)); loadFix(true);
         if (!quiet || (view === "house" || X.lines[view]) && !body.querySelector("input:focus") && !cur) draw(); else { top(); if (X.lines[view]) result(); }
       }, function (x) { loading = false; fail = x && x.code === "bad_action" ? X.hs.old : D && D.items ? "" : X.hs.offline; if (!quiet) draw(); });
     }
@@ -1062,7 +1066,7 @@ var TOOLS = (function () {
     function flush() {
       if (sending || !Q.length || !host.measure) return Promise.resolve();
       sending = true; var q = Q[0];
-      return host.measure(q.p, q.items).then(function () { sending = false; Q.shift(); saveQ(); redrawWait(); return flush(); }, function (x) {
+      return (q.fix && host.fix ? host.fix : host.measure)(q.p, q.items).then(function () { sending = false; Q.shift(); saveQ(); redrawWait(); return flush(); }, function (x) {
         sending = false; if (x && x.code && x.code !== "server" && x.code !== "bad_action" && x.code !== "bad_key") { Q.shift(); saveQ(); redrawWait(); return flush(); }      // the sheet says no: that line is gone, don't block the rest
         redrawWait(); throw x || {};
       });
@@ -1092,8 +1096,99 @@ var TOOLS = (function () {
       sheet.querySelector(".tl-find").oninput = function () { list(this.value); }; list("");
     }
     var USES = { ROOM: ["board", "paint", "area", "trim", "square"], WALL: ["studs"], FOUND: ["concrete"], SLAB: ["concrete"], STAIR: ["stairs"] }, KP = { square: "rooms1", board: "rooms", paint: "rooms", trim: "rooms", area: "areas", studs: "walls", concrete: "concrete", stairs: "stairs" };
+    // ---------- missing numbers: what the plans don't say, or what was only read or guessed. The same list as in the estimate ----------
+    var FXK = {};                                                   // what he typed and did not save yet, by card
+    function fxKeep() { host.set("tl_fix", JSON.stringify(FX)); }
+    function fxHere() { return !!(host.fixes && FX && D && FX.p === D.project); }
+    function fxN() { var o = { m: 0, r: 0 }; if (fxHere()) FX.list.forEach(function (x) { if (!x.done) o[x.st]++; }); return o; }
+    function loadFix(quiet) {
+      if (!host.fixes || !D || !D.project || fxBusy) return Promise.resolve(); fxBusy = true; fxFail = ""; var p = D.project;
+      return host.fixes(p).then(function (r) {
+        fxBusy = false; if (!D || D.project !== p) return loadFix(quiet); FX = { p: r.project || p, at: Date.now(), list: r.list || [] };
+        var wait = {}; Q.forEach(function (q) { if (q.p === FX.p) q.items.forEach(function (m) { wait[m.i + "." + m.k] = m; }); });      // still on this phone: that line is done
+        FX.list.forEach(function (x) { var m = wait[x.i + "." + x.k]; if (m && !m.undo) x.done = m.ok ? "ok" : String(m.v); }); fxKeep();
+        if (view === "" || view === "house" && !H.open && !cur && !Object.keys(FXK).length) { var y = body.scrollTop; draw(); body.scrollTop = y; }
+      }, function (x) { fxBusy = false; fxFail = x && x.code === "bad_action" ? X.fx.old : X.fx.offline; if (view === "house" && H.fix && !fxHere()) draw(); });
+    }
+    function fxKind(x) { var v = x.v || ""; return x.k === "size" ? "size" : /["']\s*,/.test(v) ? "list" : /^(count|risers|vents)$/.test(x.k) ? "n" : /area|^sf_plan$/.test(x.k) ? "sf" : x.k === "qty" ? "q" : /_lf$|^perim$/.test(x.k) || / lf$/.test(v) ? "lf" : "len"; }
+    function fxSay(x) {                                             // the number as it stands
+      var k = fxKind(x); if (x.v) return x.v.replace(/ sf$/, " sq ft").replace(/ lf$/, " ft").replace(/ cy$/, " cu yd").replace(/(\d')-(\d)/g, "$1 $2");
+      if (x.a === 0 || x.a == null) return X.fx.zero; return X.fx.use(k === "size" ? String(x.a) : k === "n" ? TL.n(x.a, 0) : k === "sf" ? TL.n(x.a, 1) + " sq ft" : k === "lf" ? TL.n(x.a, 1) + " ft" : TL.fmt(x.a * 12));
+    }
+    function fxLv(x) { return !x.m ? "-" : /^(FOUND|SLAB)$/.test(x.t) ? "found" : x.lv || "out"; }
+    function fxLvN(l) { return l === "-" ? X.fx.noTape : l === "out" ? X.fx.out : l === "found" ? X.fx.found : lv(l); }
+    function fxName(x) { var it = D && D.items && D.items.filter(function (q) { return q.i === x.i; })[0]; return it ? houseItem(it).name : low(x.n.replace(/\s*\(not labeled\)/i, "")); }
+    function drawFix() {
+      var X1 = X.fx, n = fxN(), h = "";
+      if (!fxHere()) {
+        body.innerHTML = '<div class="tl-empty">' + e(fxBusy || loading ? X.hs.loading : fxFail || X.hs.loading) + '</div><div class="tl-acts">' + (fxBusy || loading ? "" : '<button type="button" class="tl-b" data-re="1">' + X.hs.tryAgain + "</button>") + "</div>"; all("[data-re]").forEach(function (b) { b.onclick = function () { loadFix(); drawFix(); }; });
+        if (!fxBusy && !loading && !fxFail) loadFix(); return;
+      }
+      var cards = {}, order = []; FX.list.forEach(function (x) { var c = cards[x.i]; if (!c) { c = cards[x.i] = { i: x.i, x: [], lv: fxLv(x), n: fxName(x), m: 0 }; order.push(c); } c.x.push(x); if (x.st === "m") c.m = 1; });
+      var LV = ["L0", "L1", "L2", "L3", "out", "found", "-"].filter(function (l) { return order.some(function (c) { return c.lv === l; }); }), left = function (l) { return order.reduce(function (s, c) { return s + (c.lv === l ? c.x.filter(function (x) { return !x.done; }).length : 0); }, 0); };
+      if (LV.indexOf(H.fl) < 0) H.fl = LV.filter(function (l) { return left(l); })[0] || LV[0] || "";
+      h += '<div class="tl-redh">' + (n.m + n.r ? "<b>" + e(X1.left(n.m, n.r)) + "</b><span>" + e(X1.hint) + "</span>" : "<b>" + e(X1.all) + "</b>") + "</div>" + (Q.length ? waiting() : "");
+      h += '<div class="tl-chips sm">' + LV.map(function (l) { var c = left(l); return '<button type="button" data-fl="' + l + '"' + (l === H.fl ? ' class="on"' : "") + ">" + e(fxLvN(l)) + (c ? ' <i class="tl-bad">' + c + "</i>" : " \u2713") + "</button>"; }).join("") + "</div>" + (H.fl === "-" ? '<div class="tl-tip">' + e(X1.noTapeH) + "</div>" : "");
+      order = order.filter(function (c) { return c.lv === H.fl; }).sort(function (a, b) { return b.m - a.m || (a.n < b.n ? -1 : a.n > b.n ? 1 : 0); });
+      body.innerHTML = h + '<div class="tl-fxl">' + order.map(fxCard).join("") + "</div>"; order.forEach(fxWire); wireWaiting();
+      all("[data-fl]").forEach(function (b) { b.onclick = function () { H.fl = b.getAttribute("data-fl"); FXK = {}; closePad(); drawFix(); body.scrollTop = 0; }; });
+    }
+    function fxRoom(c) { var it = D.items && D.items.filter(function (q) { return q.i === c.i && q.t === "ROOM"; })[0]; return it && c.x.some(function (x) { return !x.done && (x.k === "area" || x.k === "perim"); }) ? it : null; }
+    function fxCard(c) {
+      var X1 = X.fx, open = c.x.filter(function (x) { return !x.done; }), done = c.x.filter(function (x) { return x.done; }), it = fxRoom(c), why = [], one = !it && open.filter(function (x) { return !/size|list/.test(fxKind(x)); }).length === 1, sv = '<button type="button" class="tl-b go" data-save="1">' + X.hs.save + "</button>", h = '<div class="tl-card fx' + (open.length ? "" : " ok") + '" data-c="' + e(c.i) + '"><div class="tl-ph"><b>' + e(c.n) + "</b><span>" + (open.length ? (c.x[0].s ? X1.sheet + e(c.x[0].s) : "") : "\u2713") + "</span></div>";
+      open.forEach(function (x) { if (x.w && why.indexOf(x.w) < 0) why.push(x.w); }); if (why.length) h += '<div class="tl-tip">' + e(X1.why + why.join("; ").replace(/\bsf\b/g, "sq ft").replace(/\blf\b/g, "ft")) + "</div>";
+      function inp(k, ph, name) { return '<input type="text" autocomplete="off" data-k="' + k + '" data-c="' + e(c.i) + '" value="' + e((FXK[c.i] || {})[k] || "") + '" placeholder="' + e(ph) + '" aria-label="' + e(c.n + ", " + name) + '"' + (host.touch ? ' readonly inputmode="none"' : "") + ">"; }
+      open.forEach(function (x) {
+        var k = fxKind(x), nm = X1.k[x.t + "." + x.k] || X1.k[x.k] || low(x.k.replace(/_/g, " "));
+        h += '<div class="tl-fx1"><label>' + e(nm) + "</label><b>" + e(fxSay(x)) + "</b>" + (x.v ? '<button type="button" class="tl-ok" data-ok="' + x.k + '">\u2713 ' + X1.right + "</button>" : "") + "</div>";
+        if (it && (x.k === "area" || x.k === "perim")) return;
+        if (k === "size") h += '<div class="tl-chips sm">' + ["2x6", "2x8", "2x10", "2x12"].map(function (s) { return '<button type="button" data-sz="' + s + '" data-k1="' + x.k + '">' + s + "</button>"; }).join("") + "</div>";
+        else if (k === "list") h += '<div class="tl-tip">' + e(X1.list) + "</div>";
+        else h += '<div class="tl-fx2">' + inp(x.k, k === "sf" ? "sq ft" : k === "n" ? X1.n : k === "q" ? (x.v.match(/[a-z]+$/) || [""])[0].replace("sf", "sq ft").replace("cy", "cu yd").replace("lf", "ft") : "0' 0\"", nm) + (one ? sv : "") + "</div>";
+      });
+      if (it) { var d = dims(it.f.dims) || [null, null]; h += '<div class="tl-fx3"><div><label>' + X1.l + "</label>" + inp("l", d[0] != null ? TL.fmt(d[0]) : "0' 0\"", X1.l) + "</div><div><label>" + X1.w + "</label>" + inp("w2", d[1] != null ? TL.fmt(d[1]) : "0' 0\"", X1.w) + "</div><div><label>" + X1.sf + "</label>" + inp("area", "sq ft", X1.sf) + '</div></div><div class="tl-tip">' + e(X1.roomH) + "</div>"; }
+      done.forEach(function (x) { h += '<div class="tl-fx1"><label>' + e(X1.k[x.t + "." + x.k] || X1.k[x.k] || low(x.k.replace(/_/g, " "))) + "</label><b>" + e(fxSay({ k: x.k, v: x.done === "ok" ? x.v : x.done, t: x.t })) + '</b><button type="button" class="tl-un" data-un="' + x.k + '">' + X1.undo + "</button></div>"; });
+      if (!one && open.some(function (x) { return !/size|list/.test(fxKind(x)); })) h += '<div class="tl-acts">' + sv + "</div>";
+      return h + "</div>";
+    }
+    function fxWire(c) {
+      var el = body.querySelector('[data-c="' + c.i + '"].tl-card'); if (!el) return; var it = fxRoom(c), byK = {}; c.x.forEach(function (x) { byK[x.k] = x; });
+      function again() { var t = document.createElement("div"); c.lv = c.lv; t.innerHTML = fxCard(c); el.replaceWith(t.firstChild); fxWire(c); fxTop(); }
+      function put(items, marks) {                                 // on this phone first, then to the sheet
+        if (!items.length) return; marks(); fxKeep(); if (D.items) { var di = D.items.filter(function (q) { return q.i === c.i; })[0]; if (di) items.forEach(function (m) { if (!m.ok) setOn(di, m); }); host.set("tl_house", JSON.stringify(D)); }
+        Q.push({ p: FX.p, items: items, fix: 1 }); saveQ(); delete FXK[c.i]; closePad(); again(); flush().then(function () { redrawWait(); }, function () { host.toast(X.hs.queued); if (!body.querySelector(".tl-wait")) fxTop(); });
+      }
+      all("input[data-k]", el).forEach(function (i) {
+        var k = i.getAttribute("data-k"), x = byK[k], kd = k === "l" || k === "w2" ? "len" : k === "area" && it ? "sf" : fxKind(x), f = /^(sf|n|q)$/.test(kd) ? { t: "num" } : { t: "len", u: x && (/^(thick|drop|w|h)$/.test(k) || k === "width" && x.t !== "STAIR") ? "in" : "ft" };
+        i._f = f; i.oninput = function () { i.classList.toggle("bad", !!i.value && (f.t === "num" ? TL.num(i.value) : TL.len(i.value, f.u)) == null); (FXK[c.i] = FXK[c.i] || {})[k] = i.value; if (!i.value) { delete FXK[c.i][k]; if (!Object.keys(FXK[c.i]).length) delete FXK[c.i]; } };
+        i.onfocus = function () { if (host.touch) openPad(i, f); }; i.onblur = function () { if (f.t === "len" && i.value && !i.classList.contains("bad")) { i.value = TL.fmt(TL.len(i.value, f.u)); i.oninput(); } };
+        i.onkeydown = function (q) { if (q.key === "Enter") { q.preventDefault(); nextOf(i); } };
+      });
+      all("[data-ok]", el).forEach(function (b) { b.onclick = function () { var k = b.getAttribute("data-ok"); put([{ i: c.i, k: k, ok: 1 }], function () { byK[k].done = "ok"; }); }; });
+      all("[data-sz]", el).forEach(function (b) { b.onclick = function () { var k = b.getAttribute("data-k1"), v = b.getAttribute("data-sz"); put([{ i: c.i, k: k, v: v }], function () { byK[k].done = v; }); }; });
+      all("[data-un]", el).forEach(function (b) { b.onclick = function () { var k = b.getAttribute("data-un"), ks = byK[k].set || [k]; put(ks.map(function (q) { return { i: c.i, k: q, undo: 1 }; }), function () { c.x.forEach(function (x) { if (ks.indexOf(x.k) >= 0) { delete x.done; delete x.set; } }); }); }; });
+      var sv = el.querySelector("[data-save]"); if (sv) sv.onclick = function () {
+        var v = {}, out = [], bad = false, marks = {};
+        all("input[data-k]", el).forEach(function (i) { var s = i.value.trim(), k = i.getAttribute("data-k"); if (!s) return; var q = i._f.t === "num" ? TL.num(s) : TL.len(s, i._f.u); if (!(q > 0)) { bad = true; i.classList.add("bad"); return; } v[k] = q; });
+        if (bad) return host.toast(X.bad); if (!Object.keys(v).length) return host.toast(X.fx.empty);
+        if (it && (v.l != null || v.w2 != null)) {
+          var d = dims(it.f.dims) || [null, null]; if ((v.l == null && d[0] == null) || (v.w2 == null && d[1] == null)) return host.toast(X.fx.both);
+          var r = saveItems(it, { l: v.l, w2: v.w2 }), ks = r.map(function (m) { return m.k; }); if (v.area != null) { r = r.map(function (m) { return m.k === "area" ? { i: m.i, k: m.k, v: TL.n(v.area, 1) + " sf" } : m; }); } out = out.concat(r); c.x.forEach(function (x) { if (ks.indexOf(x.k) >= 0) marks[x.k] = { v: r.filter(function (m) { return m.k === x.k; })[0].v, set: ks }; });
+        } else if (it && v.area != null) { out.push({ i: c.i, k: "area", v: TL.n(v.area, 1) + " sf" }); if (byK.area) marks.area = { v: TL.n(v.area, 1) + " sf" }; }
+        c.x.forEach(function (x) { if (x.done || marks[x.k] || v[x.k] == null || it && x.k === "area") return; var k = fxKind(x), u = k === "q" ? ((x.v || "").match(/ (sf|lf|cy|ea)$/) || [""])[0] : "", s = k === "sf" ? TL.n(v[x.k], 1) + " sf" : k === "lf" ? TL.n(v[x.k] / 12, 1) + " lf" : k === "n" ? String(Math.round(v[x.k])) : k === "q" ? TL.n(v[x.k], 1) + u : pf(v[x.k]); out.push({ i: c.i, k: x.k, v: s }); marks[x.k] = { v: s }; });
+        put(out, function () { c.x.forEach(function (x) { if (marks[x.k]) { x.done = marks[x.k].v; if (marks[x.k].set) x.set = marks[x.k].set; } }); });
+      };
+    }
+    // the numbers on top change, the list stays where it is
+    function fxTop() {
+      var n = fxN(), t = body.querySelector(".tl-redh"), old = body.scrollTop, X1 = X.fx; if (!t) return; t.innerHTML = n.m + n.r ? "<b>" + e(X1.left(n.m, n.r)) + "</b><span>" + e(X1.hint) + "</span>" : "<b>" + e(X1.all) + "</b>";
+      all("[data-fl]").forEach(function (b) { var l = b.getAttribute("data-fl"), c = FX.list.filter(function (x) { return fxLv(x) === l && !x.done; }).length; b.innerHTML = e(fxLvN(l)) + (c ? ' <i class="tl-bad">' + c + "</i>" : " \u2713"); });
+      var w = body.querySelector(".tl-wait"); if (Q.length && !w) { t.insertAdjacentHTML("afterend", waiting()); wireWaiting(); } else redrawWait(); body.scrollTop = old;
+    }
+    function fxBtn() { var n = fxN(); if (!host.fixes || !fxHere() || !(n.m + n.r)) return ""; return '<button type="button" class="tl-redc" data-fix="1"><span><b>' + e(X.fx.h) + "</b><small>" + e(X.fx.sub(n.m, n.r)) + '</small></span><i class="tl-bad">' + (n.m || n.r) + "</i></button>"; }
+
     function drawHouse() {
-      body.className = "tl-body house"; var h = "";
+      body.className = "tl-body house"; var h = ""; if (H.fix) return drawFix();
       if (!D || !D.items) {
         body.innerHTML = '<div class="tl-empty">' + e(loading ? X.hs.loading : fail || (D && D.projects && !D.projects.length ? X.hs.none : X.hs.loading)) + '</div><div class="tl-acts">' + (loading ? "" : '<button type="button" class="tl-b" data-re="1">' + X.hs.tryAgain + "</button>") + "</div>" + (Q.length ? waiting() : "");
         all("[data-re]").forEach(function (b) { b.onclick = function () { refresh(); }; }); wireWaiting();
@@ -1103,7 +1198,7 @@ var TOOLS = (function () {
       if (H.open) { var one = D.items.filter(function (x) { return x.i === H.open; })[0]; if (one) return drawItem(one); H.open = ""; }
       var its = D.items.filter(function (x) { return x.t === H.kind; }), lvs = [];
       its = its.map(function (x) { var i = houseItem(x); i.x = x; if (i.lv && lvs.indexOf(i.lv) < 0) lvs.push(i.lv); return i; }); lvs.sort(); if (H.lv && lvs.indexOf(H.lv) < 0) H.lv = "";
-      h += '<div class="tl-chips scroll">' + KINDS.filter(function (k) { return D.items.some(function (x) { return x.t === k; }); }).map(function (k) { return '<button type="button" data-kind="' + k + '"' + (k === H.kind ? ' class="on"' : "") + ">" + e(X.hs.kinds[k]) + "</button>"; }).join("") + "</div>";
+      h += fxBtn() + '<div class="tl-chips scroll">' + KINDS.filter(function (k) { return D.items.some(function (x) { return x.t === k; }); }).map(function (k) { return '<button type="button" data-kind="' + k + '"' + (k === H.kind ? ' class="on"' : "") + ">" + e(X.hs.kinds[k]) + "</button>"; }).join("") + "</div>";
       if (lvs.length > 1) h += '<div class="tl-chips sm">' + lvs.map(function (l) { return '<button type="button" data-lv="' + l + '"' + (l === H.lv ? ' class="on"' : "") + ">" + e(lv(l)) + "</button>"; }).join("") + "</div>";
       h += (Q.length ? waiting() : "") + '<input type="search" class="tl-find" placeholder="' + X.hs.find + '" value="' + e(H.find) + '"><div class="tl-tip">' + (H.kind === "ROOF" ? "" : X.hs.hint) + '</div><div class="tl-list"></div>';
       body.innerHTML = h;
@@ -1113,6 +1208,7 @@ var TOOLS = (function () {
         all("[data-id]", el).forEach(function (b) { b.onclick = function () { if (H.kind === "ROOF") return; H.y = body.scrollTop; H.open = b.getAttribute("data-id"); draw(); body.scrollTop = 0; }; });
       }
       list(); wireWaiting(); if (H.y) { body.scrollTop = H.y; H.y = 0; }
+      all("[data-fix]").forEach(function (b) { b.onclick = function () { H.fix = 1; H.y = 0; draw(); body.scrollTop = 0; }; });
       all("[data-kind]").forEach(function (b) { b.onclick = function () { H.kind = b.getAttribute("data-kind"); H.y = 0; drawHouse(); }; });
       all("[data-lv]").forEach(function (b) { b.onclick = function () { var l = b.getAttribute("data-lv"); H.lv = H.lv === l ? "" : l; drawHouse(); }; });
       body.querySelector(".tl-find").oninput = function () { H.find = this.value; list(); };
@@ -1155,8 +1251,10 @@ var TOOLS = (function () {
     view = startAt && (DEF[startAt] || startAt === "feet" || (startAt === "house" && host.load)) ? startAt : "";
     say0(); draw();
     // the house he picked on the main screen
-    function house(p) { var q = D && D.projects && D.projects.filter(function (x) { return x === p || x.split(",")[0].toLowerCase() === String(p || "").split(",")[0].trim().toLowerCase(); })[0]; if (q && q !== D.project) { D.project = q; D.items = null; D.prices = null; D.sf = 0; H.open = ""; refresh(q, true); top(); } }
+    function house(p) { var q = D && D.projects && D.projects.filter(function (x) { return x === p || x.split(",")[0].toLowerCase() === String(p || "").split(",")[0].trim().toLowerCase(); })[0]; if (q && q !== D.project) { D.project = q; D.items = null; D.prices = null; D.sf = 0; H.open = ""; H.fix = 0; refresh(q, true); top(); } }
     return { draw: draw, go: go, house: house, refresh: refresh, flush: flush, state: function () { return { view: view, D: D, Q: Q, C: C }; } };
   }
   return { mount: mount, DEF: DEF, X: X, planList: planList, houseItem: houseItem, saveItems: saveItems };
 })();
+
+/* ee974abe */

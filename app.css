@@ -117,6 +117,16 @@
 }
 .tl-exf{flex:none;padding:10px 14px 12px;border-top:1px solid var(--tln);background:var(--tb)}.tl-exf .tl-ex{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;background:#2b2929!important;color:#fff!important;border-radius:14px;min-height:60px;padding:0 13px;font-size:19px!important;font-weight:650}.tl-ex svg{width:26px;height:26px;flex:none;color:#fff!important}
 
+/* missing numbers: red until he measured or checked them */
+.tl-bad{font-style:normal;font-weight:750;font-size:14px;line-height:1;background:#b3261e;color:#fff;border-radius:999px;padding:5px 9px;flex:none}
+.tl-redc{display:flex;width:100%;align-items:center;gap:12px;text-align:left;background:#fdecea!important;border:1.5px solid #e2a29b!important;border-radius:14px;padding:11px 13px!important;margin-bottom:11px;min-height:62px}.tl-redc>span{flex:1;min-width:0}.tl-redc b{display:block;font-weight:700;color:#8c1d18}.tl-redc small{display:block;font-size:14.5px;color:#7a3b36}
+.tl-redh{background:#fdecea;border:1.5px solid #e2a29b;border-radius:14px;padding:10px 13px;margin-bottom:10px}.tl-redh b{display:block;color:#8c1d18;font-size:18px}.tl-redh span{display:block;font-size:14.5px;color:#7a3b36;margin-top:2px}
+.tl-card.fx{background:#fdecea;border-color:#e2a29b}.tl-card.fx .tl-tip{color:#7a3b36;margin:0 0 6px}.tl-card.fx .tl-ph{margin-bottom:3px;flex-wrap:nowrap}.tl-card.fx .tl-ph b{white-space:normal;min-width:0;overflow-wrap:anywhere;line-height:1.25}.tl-card.fx .tl-ph span{flex:none}.tl-card.fx .tl-ph span{color:#7a3b36}.tl-card.fx.ok{background:var(--tf);border-color:var(--tf2)}.tl-card.fx.ok .tl-ph span{color:var(--tgd);font-weight:800;font-size:18px}
+.tl-fx1{display:flex;align-items:center;gap:10px;min-height:44px}.tl-fx1 label{color:#6b4a46;font-size:15px;flex:none;max-width:46%}.tl-fx1 b{flex:1;min-width:0;font-weight:650;overflow-wrap:anywhere}.tl-card.ok .tl-fx1 label{color:var(--tm)}
+.tl-ok,.tl-un{min-height:42px;padding:0 13px!important;border-radius:11px;font-weight:700!important;flex:none;font-size:15px!important}.tl-ok{background:#e4f0d0!important;border:1.5px solid #a9c77c!important;color:#3f5d13!important}.tl-un{background:none!important;color:var(--tm)!important;text-decoration:underline}
+.tl-fx2{margin-bottom:6px;display:flex;gap:8px}.tl-fx2 input{flex:1;min-width:0}.tl-fx2 .tl-b{flex:none;padding:0 20px}.tl-fx3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:4px 0 6px}.tl-fx3 label{display:block;font-size:14px;color:#6b4a46;margin:0 0 3px 2px}.tl-fx3 input{padding:0 8px!important}
+.tl-chips.sm .tl-bad{padding:2px 7px;font-size:13px;margin-left:3px}.tl-card.fx .tl-acts{margin-top:6px}
+
 /* the program */
 /* BreezePoint, the program on the computer. Colors come from the theme, letters from --f and --h, size from --z */
 :root{--bg:#fefbf3;--zone:#f5efdf;--box:#fffefa;--blue:#596f18;--head:#373535;--line:#cfc6ad;--ink:#2b2929;--dim:#5f594c;--sun:#ffd84a;--sun2:#fff3c4;--red:#b3261e;--red2:#fbe9e7;--ok:#2f6b3a;--f:"Inter";--h:"Space Grotesk";--z:1;--r:10px;--r2:7px}
@@ -223,3 +233,5 @@ mark{background:var(--sun);color:#0b0f1e;border-radius:3px;padding:0 2px}
 
 button.lk{background:none;border:0;padding:.15rem 0;min-height:24px;font:inherit;color:var(--ink);background:var(--sun2);border-radius:4px;padding:.1rem .35rem;text-decoration:underline;cursor:pointer}.hd td.y{background:var(--sun2)}.rowb.end{align-items:flex-end}.rowb>select{max-width:min(100%,20rem);min-width:0;font:inherit;padding:.4rem .5rem;border:1px solid var(--line);border-radius:8px;background:var(--box);color:var(--ink)}.dtl li>.wide{grid-column:1/-1;min-width:0}
 .same{border:1px solid var(--line);border-radius:var(--r2);padding:.8rem .9rem;display:grid;gap:.7rem;margin-top:.75rem}.same h4{margin:0}.same h4 small{display:block;font-weight:400;color:var(--dim)}.same .two{gap:.6rem}@media(min-width:640px){.same .two{grid-template-columns:repeat(2,minmax(0,1fr))}}.same .zn{background:var(--zone);border-radius:var(--r2);padding:.55rem .75rem;display:grid;gap:.25rem;align-content:start}.same .lb{font-size:.85rem;color:var(--dim)}.same p{margin:0;overflow-wrap:anywhere}
+
+/* 472495053a */

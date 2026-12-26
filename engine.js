@@ -676,7 +676,7 @@ Object.keys(M).map(function (k) { return M[k]; }).sort(function (a, b) { return 
 var sf = levels.reduce(function (s, x) { return s + (x.level !== "L0" || (bsmtAns && /^fin/i.test(bsmtAns.v)) ? num(g(x.r, "sf_plan")) || 0 : 0); }, 0);
 ["plumb", "elec", "hvac"].forEach(function (t) { out[t].basis = sf ? { n: sf, unit: "sq ft of house" } : null; });
 })();
-var wallSf = { std: 0, mr: 0, x: 0 }, tall = { len: 0, a: 0 }, ceilSf = 0, tileSf = 0, dryS = {}, tileS = {};
+var wallSf = { std: 0, mr: 0, x: 0 }, tall = { len: 0, a: 0 }, ceilSf = 0, tileSf = 0, dryS = {}, tileS = {}, gar = { w: 0, c: 0, s: {} };
 function tileHt(r, lv) {
 var raw = g(r, "tile_ht"), q = null;
 if (/^none|prefab/i.test(raw)) return 0;
@@ -728,7 +728,7 @@ if (!k || !a) return;
 if (!(norm(side) === "GARAGE" || (room(w.level, side) || {}).kind === "garage")) { tall.len += w.len; tall.a += a; }
 var n = Math.max(0, a - osf);
 K[k].add(w.r, side + ": " + g(w.r, "len") + " × " + g(w.r, "ht") + (osf ? " minus " + fmt(osf) + " of openings" : ""), n / 48, s);
-if (!(norm(side) === "GARAGE" || (room(w.level, side) || {}).kind === "garage")) { wallSf[k] += n; Object.assign(dryS, s); }
+if (!(norm(side) === "GARAGE" || (room(w.level, side) || {}).kind === "garage")) { wallSf[k] += n; Object.assign(dryS, s); } else { gar.w += n; Object.assign(gar.s, s); }
 });
 });
 var topStair = null;
@@ -742,7 +742,7 @@ var v = track(function () { mark(rm.r, "ceil_ht"); var p = V(rm.r, "perim", "", 
 });
 rooms.forEach(function (rm) {
 var a, n;
-if (rm.kind === "garage") { a = rArea(rm); x.add(rm.r, rm.name + " ceiling", a.v / 48, a.s); return; }
+if (rm.kind === "garage") { a = rArea(rm); x.add(rm.r, rm.name + " ceiling", a.v / 48, a.s); gar.c += a.v; Object.assign(gar.s, a.s); return; }
 if (rm.fin !== "Y" || /porch|patio/.test(rm.kind) || (rm.kind === "stair" && rm !== topStair)) return;
 a = rArea(rm); n = a.v;
 var L = /5\/8/.test(rm.note) && rm.kind === "mech" ? x : rm.wet ? mr : cb === "58" ? c58 : std, ct = g(rm.r, "ceil_type"), ex = "";
@@ -921,13 +921,17 @@ paintTrim = { sf: base.net * 0.5 + (cd.net + cw.net) * 0.35, doors: doors, s: Ob
 })();
 (function () {
 var t = "paint", coats = +choice(t, "coats", "Coats on walls", [[1, "1 coat"], [2, "2 coats"], [3, "3 coats"]], 2), w = Math.max(0, wallSf.std + wallSf.mr + wallSf.x - tileSf);
-function L(k, nm, sf, per, how) { put(line(t, k, nm, { unit: "gal", each: 1, waste: 0, how: how }).add(null, fmt(sf) + " sq ft ÷ " + per, sf / per, dryS)); }
-L("primer", "Primer", w + ceilSf, 300, "All new walls and ceilings, 1 coat, 300 sq ft a gallon");
-L("wallp", "Wall paint", w * coats, 375, coats + " coat" + (coats > 1 ? "s" : "") + ", 375 sq ft a gallon");
-L("ceilp", "Ceiling paint", ceilSf * 2, 375, "2 coats, 375 sq ft a gallon");
+var gs = gar.w + gar.c, gv = gs > 0 ? String(choice(t, "paintGarage", "Garage walls and ceiling", [["prime", "Only primer"], ["paint", "Primer and paint"], ["none", "Nothing"]], "prime")) : "none", gp = gv === "none" ? 0 : gs, gc = gv === "paint" ? 1 : 0;
+function L(k, nm, sf, g, per, how) { var X = line(t, k, nm, { unit: "gal", each: 1, waste: 0, how: how }); X.add(null, fmt(sf) + " sq ft ÷ " + per, sf / per, dryS); if (g) X.add(null, "garage, " + fmt(g) + " sq ft ÷ " + per, g / per, gar.s); put(X); }
+L("primer", "Primer", w + ceilSf, gp, 300, "All new walls and ceilings, 1 coat, 300 sq ft a gallon");
+L("wallp", "Wall paint", w * coats, gc * gar.w * coats, 375, coats + " coat" + (coats > 1 ? "s" : "") + ", 375 sq ft a gallon");
+L("ceilp", "Ceiling paint", ceilSf * 2, gc * gar.c * 2, 375, "2 coats, 375 sq ft a gallon");
 if (paintTrim) put(line(t, "trimp", "Trim and door paint", { unit: "gal", each: 1, waste: 0, how: "Baseboard, casing and both sides of doors, 2 coats" }).add(null, fmt(paintTrim.sf) + " sq ft of trim + " + paintTrim.doors + " doors", (paintTrim.sf + paintTrim.doors * 40) * 2 / 375, paintTrim.s));
 out[t].facts = [["walls", w], ["ceilings", ceilSf]];
-out[t].basis = { n: w + ceilSf, unit: "sq ft of wall and ceiling" };
+out[t].basis = { n: w + ceilSf + gc * gs, unit: "sq ft of wall and ceiling" };
+var FN = { L1: "1st floor", L2: "2nd floor", L3: "3rd floor" }, fl = levels.filter(function (x) { return x.level !== "L0"; }).map(function (x) { return [FN[x.level] || x.level, num(g(x.r, "sf_plan")) || rooms.reduce(function (n, q) { return n + (q.level === x.level && q.fin === "Y" ? num(g(q.r, "area")) || 0 : 0); }, 0)]; });
+var bf = rooms.reduce(function (n, x) { return n + (x.level === "L0" && x.fin === "Y" ? num(g(x.r, "area")) || 0 : 0); }, 0); if (bf) fl.push(["finished basement", bf]);
+out[t].paint = { house: w + ceilSf, garage: gs, gv: gv, floor: fl.filter(function (x) { return x[1] > 0; }) };
 var main = levels.reduce(function (n, x) { return n + (x.level !== "L0" ? num(g(x.r, "sf_plan")) || 0 : 0); }, 0) || rooms.reduce(function (n, x) { return n + (x.level !== "L0" && x.fin === "Y" ? num(g(x.r, "area")) || 0 : 0); }, 0);
 var low = rooms.reduce(function (n, x) { return n + (x.level === "L0" && x.fin === "Y" ? num(g(x.r, "area")) || 0 : 0); }, 0), size = main + low;
 if (main && low) size = String(choice(t, "paintSf", "Size of the house to price by", [["all", "With the finished basement, " + fmt(main + low) + " sq ft"], ["main", "Without the basement, " + fmt(main) + " sq ft"]], "all")) === "main" ? main : main + low;
@@ -989,6 +993,15 @@ missing: Object.keys(missing).map(function (k) { return missing[k]; }).sort(func
 walls: walls.map(function (w) { return { id: w.id, level: w.level, kind: w.kind, a: w.a, b: w.b, len: g(w.r, "len"), ht: g(w.r, "ht"), sys: w.sys, def: w.def, printed: w.printed }; }) };
 }
 var paintTrim = null;
+// what a painter has to know: the floor, because most of them price by it, the walls and ceilings, and what happens in the garage
+function paintRows(T) {
+var P = T.paint, f0 = function (n) { return Math.round(n).toLocaleString("en-US"); }, o = []; if (!P) return o;
+var sum = P.floor.reduce(function (n, x) { return n + Math.round(x[1]); }, 0);
+if (sum) o.push(["Floor area", f0(sum) + " sq ft", P.floor.length > 1 ? P.floor.map(function (x) { return x[0] + " " + f0(x[1]); }).join(", ") : ""]);
+if (P.house > 0) o.push(["Walls and ceilings", f0(P.house) + " sq ft", ""]);
+if (P.garage > 0) o.push(P.gv === "none" ? ["Garage", "no primer and no paint, leave it out", ""] : ["Garage walls and ceiling, " + (P.gv === "paint" ? "primer and paint" : "only primer, no paint"), f0(P.garage) + " sq ft", ""]);
+return o;
+}
 function subOf(s, T) { function has(x) { return x != null && x !== ""; } return has(s.f) ? +s.f : has(s.h) && T.basis2 ? +s.h * T.basis2.n : has(s.r) && T.basis ? +s.r * T.basis.n : null; }
 function money(result, set, price) {
 set = set || {};
@@ -1193,6 +1206,8 @@ return o;
 var COUNT = /^(pcs|each|sheets?|rolls?|boxes|box|pails?|cans?|bags?|bundles?)$/, SOLD = { "sq ft": /^(SF|SQ ?FT|SFT)$/, ft: /^(LF|FT|LFT|FEET)$/, tons: /^(TN|TON|TONS|T)$/, "cu yd": /^(CY|YD|YDS|YARD|YARDS|CU ?YD)$/, gal: /^(GA|GL|GAL|GALLON|GALLONS)$/, squares: /^(SQ|SQR|SQUARE|SQUARES)$/, "board ft": /^(BF|BD ?FT)$/ };
 function sameUnit(mine, sold) { mine = String(mine || ""); sold = String(sold || "").toUpperCase().replace(/\./g, "").trim(); if (/^(CS|CASES?|CT|CTN|CARTONS?|PK|PKG|PACKS?|BD|BDL|BUNDLES?|PL|PLT|PALLETS?|LIFTS?)$/.test(sold) || /^(BX|BOX|BOXES)$/.test(sold) && !/^box/.test(mine)) return null;      // many in one: he says how many
 if (COUNT.test(mine)) return !SOLD.ft.test(sold) && !SOLD["sq ft"].test(sold) && !/^(MBF|MSF|M)$/.test(sold) ? 1 : null; return SOLD[mine] && SOLD[mine].test(sold) ? 1 : null; }
-return { KINDS: KINDS, subOf: subOf, match: match, itemName: itemName, itemUnit: itemUnit, catalog: catalog, sameUnit: sameUnit, compute: compute, deal: deal, tradeOf: tradeOf, money: money, lines: lines, guess: guess, ft: ft, num: num, size: size, pair: pair, list: list, TRADES: TRADES, WASTE: WASTE };
+return { KINDS: KINDS, subOf: subOf, match: match, itemName: itemName, itemUnit: itemUnit, catalog: catalog, sameUnit: sameUnit, compute: compute, deal: deal, tradeOf: tradeOf, money: money, lines: lines, paintRows: paintRows, guess: guess, ft: ft, num: num, size: size, pair: pair, list: list, TRADES: TRADES, WASTE: WASTE };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = EST;
+
+/* ba3bb66c */
