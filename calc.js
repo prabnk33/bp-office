@@ -667,8 +667,8 @@ var TOOLS = (function () {
     function keep() { host.set("tl_state", JSON.stringify(S)); }
     function V(id) { return S.v[id] = S.v[id] || {}; }
 
-    root.innerHTML = '<div class="tl' + (host.touch ? " touch" : "") + '"><div class="tl-top"><button type="button" class="tl-back"></button><h1></h1><button type="button" class="tl-house"></button></div><div class="tl-body"></div><div class="tl-help" role="status" hidden></div><div class="tl-pad" hidden></div><div class="tl-wrap" hidden><div class="tl-sheet"></div></div></div>';
-    var box = root.firstChild, body = box.querySelector(".tl-body"), pad = box.querySelector(".tl-pad"), helpEl = box.querySelector(".tl-help"), wrap = box.querySelector(".tl-wrap"), sheet = box.querySelector(".tl-sheet");
+    root.innerHTML = '<div class="tl' + (host.touch ? " touch" : "") + '"><div class="tl-top"><button type="button" class="tl-back"></button><h1></h1><button type="button" class="tl-house"></button></div><div class="tl-body"></div><div class="tl-exf" hidden></div><div class="tl-help" role="status" hidden></div><div class="tl-pad" hidden></div><div class="tl-wrap" hidden><div class="tl-sheet"></div></div></div>';
+    var box = root.firstChild, body = box.querySelector(".tl-body"), pad = box.querySelector(".tl-pad"), exf = box.querySelector(".tl-exf"), helpEl = box.querySelector(".tl-help"), wrap = box.querySelector(".tl-wrap"), sheet = box.querySelector(".tl-sheet");
     box.querySelector(".tl-back").onclick = function () { if (view === "house" && H.open) { H.open = ""; draw(); } else go(""); };
     box.querySelector(".tl-house").onclick = pickHouse;
     wrap.onclick = function (x) { if (x.target === wrap) shut(); };
@@ -690,6 +690,7 @@ var TOOLS = (function () {
     }
     function draw() {
       top();
+      exf.hidden = !!view || !(host.extra || []).length;
       if (!view) return drawHome();
       if (view === "feet") return drawFeet();
       if (view === "house") return drawHouse();
@@ -698,9 +699,10 @@ var TOOLS = (function () {
     function tile(k) { return '<button type="button" data-g="' + k + '"' + (k === "feet" || k === "house" ? ' class="wide"' : "") + ">" + icon(k) + "<span>" + e(X.name[k]) + "</span></button>"; }
     function drawHome() {
       body.className = "tl-body home";
-      body.innerHTML = '<div class="tl-grid">' + (host.extra || []).map(function (x, i) { return '<button type="button" class="tl-ex' + (x.wide ? " wide" : "") + '" data-ex="' + i + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + x.ic + "</svg><span>" + e(x.l) + "</span></button>"; }).join("") + ORDER.map(tile).join("") + "</div><h3>" + X.withPr + '</h3><div class="tl-grid">' + PRICED.map(tile).join("") + "</div><h3>" + X.noPr + '</h3><div class="tl-grid">' + PLAIN.map(tile).join("") + "</div>" + (Q.length ? waiting() : "");
+      exf.innerHTML = (host.extra || []).map(function (x, i) { return '<button type="button" class="tl-ex' + (x.wide ? " wide" : "") + '" data-ex="' + i + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + x.ic + "</svg><span>" + e(x.l) + "</span></button>"; }).join("");                                    // at the bottom, where the thumb is
+      body.innerHTML = '<div class="tl-grid">' + ORDER.map(tile).join("") + "</div><h3>" + X.withPr + '</h3><div class="tl-grid">' + PRICED.map(tile).join("") + "</div><h3>" + X.noPr + '</h3><div class="tl-grid">' + PLAIN.map(tile).join("") + "</div>" + (Q.length ? waiting() : "");
       all("[data-g]").forEach(function (b) { b.onclick = function () { go(b.getAttribute("data-g")); }; });
-      all("[data-ex]").forEach(function (b) { b.onclick = function () { host.extra[+b.getAttribute("data-ex")].fn(); }; });
+      [].forEach.call(exf.querySelectorAll("[data-ex]"), function (b) { b.onclick = function () { host.extra[+b.getAttribute("data-ex")].fn(); }; });
       wireWaiting();
     }
 

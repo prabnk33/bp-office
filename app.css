@@ -115,7 +115,7 @@
 .tl:not(.touch) .tl-body.home h3{font-size:18px;margin:20px 2px 10px}
 .tl:not(.touch) .tl-wrap{align-items:center;justify-content:center}.tl:not(.touch) .tl-sheet{max-width:620px;border-radius:18px;padding:8px 20px 18px}
 }
-.tl-grid .tl-ex{background:#2b2929!important;border-color:#2b2929!important;color:#fff!important;min-height:72px;font-size:19px!important;justify-content:center}.tl-ex svg{color:#fff!important}
+.tl-exf{flex:none;padding:10px 14px 12px;border-top:1px solid var(--tln);background:var(--tb)}.tl-exf .tl-ex{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;background:#2b2929!important;color:#fff!important;border-radius:14px;min-height:60px;padding:0 13px;font-size:19px!important;font-weight:650}.tl-ex svg{width:26px;height:26px;flex:none;color:#fff!important}
 
 /* the program */
 /* BreezePoint, the program on the computer. Colors come from the theme, letters from --f and --h, size from --z */
