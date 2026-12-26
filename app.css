@@ -153,7 +153,7 @@ a{color:var(--blue)}
 #top{background:var(--head);color:#fff;display:flex;flex-wrap:wrap;gap:.5rem;padding:.65rem 1rem;align-items:center;position:sticky;top:0;z-index:20}
 #top img{width:38px;height:44px;object-fit:contain;background:#fff;border-radius:6px;padding:3px;flex:none}
 #top select,#top input{border:0;background:#fff;color:#2b2929;border-radius:var(--r2);min-height:44px;padding:.35rem .7rem}
-#top select{flex:0 1 19rem;font-weight:600}#top .fnd{flex:1 1 16rem;position:relative}#top .fnd input{width:100%}
+#top select{flex:0 1 19rem;font-weight:600;appearance:none;-webkit-appearance:none;padding-right:2.3rem;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%232b2929' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right .75rem center;cursor:pointer;text-overflow:ellipsis}#top select.ddx{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%232b2929' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10.5l5-5 5 5'/%3E%3C/svg%3E")}#top .fnd{flex:1 1 16rem;position:relative}#top .fnd input{width:100%}
 #top button{border:1.5px solid #fff;background:none;color:#fff;border-radius:var(--r2);min-height:44px;padding:.35rem .9rem;font-weight:600;font-size:.95rem}
 #top button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#0b0f1e}
 #top .who{border:0;padding:.35rem .4rem;font-weight:500}
@@ -249,4 +249,4 @@ button.lk{background:none;border:0;padding:.15rem 0;min-height:24px;font:inherit
 .solo #top,.solo #tabs,.solo .nosolo{display:none!important}.solo #main{padding:.6rem}.solo #main>.pn{border:0;padding:.3rem}
 .np #tl input[data-at=o]:not(:focus){color:transparent;background:var(--line)}
 
-/* 754930e0e3 */
+/* 5435735993 */

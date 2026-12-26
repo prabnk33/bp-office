@@ -167,7 +167,7 @@ var KIT = (function () {
    sign-in is checked, and it is wiped when the sign-in ends. Texts from outside are only ever shown as text. */
 'use strict';
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwDtKAcMgS8cnfoxIh0Lg1ernixxZJvID6vpswU-tpVlPIht-3noQYb4qjIwOu0xZrDsA/exec';
-const APP_VERSION = '1.7', OWN = 'Office';
+const APP_VERSION = '1.8', OWN = 'Office';
 // a piece that isn't there is left out, like in h(): never the word “null” on the screen
 ['replaceChildren', 'append', 'prepend'].forEach(k => { const f = Element.prototype[k]; Element.prototype[k] = function (...n) { return f.apply(this, n.flat(3).filter(x => x != null && x !== false && x !== '')); }; });
 const h = KIT.h, $ = id => document.getElementById(id), norm = s => String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ' ').trim(), usd = (n, full) => KIT.usd(n, full ? 0 : 1), R2 = KIT.r2;
@@ -421,6 +421,59 @@ function drawTop() {
 const avg = (L, i) => (L.reduce((n, x) => n + x[i], 0) / L.length / 1000).toFixed(1);
 function speedLine() { const one = (L, t) => (L.length ? h('li', h('span', t), h('b', avg(L, 0) + ' seconds'), h('small', 'The sheet’s own work: ' + avg(L, 1) + ' seconds. Counted ' + plural(L.length, 'time', 'times') + '.')) : null); return MS.look.length || MS.save.length ? h('ul.dtl', one(MS.look, 'Getting news from the sheet'), one(MS.save, 'Saving into the sheet')) : null; }
 function whoMenu() { const P = panel({ t: S.me, w: 'n', focus: 0, b: [speedLine(), h('div.rowb.gap', btn('Colors and letters', () => { P.close(); go('look'); }), btn('What changed, and Undo', () => { P.close(); go('history'); }), btn('Who can get in', () => { P.close(); go('today', OWN, 'keys'); }), btn('Open the sheet', b => press(b, async () => { const w = window.open('', '_blank'); try { const u = await api('sheetUrl'); if (w) { w.opener = null; w.location = u.url; } else location.href = u.url; } catch (e) { if (w) w.close(); throw e; } }))), h('div.rowb.gap', h('span.dim.sm', 'Version ' + APP_VERSION + ', sheet ' + ((S.T && S.T.v) || '')), btn('Look for a newer version', b => press(b, async () => { await lookNew(1); await new Promise(ok => setTimeout(ok, 5000)); if (SWR.new) { P.close(); takeNew(); } else toast('This is the newest version.'); }), 's.t'))], f: [btn('Sign out on this computer', () => sure('Sign out?', 'Everything the program kept on this computer is wiped. Nothing in the sheet changes.', 'Sign out', async () => { try { const L = await api('keys'); void L; await api('keyGone', { me: 1, k: 'self' }).catch(() => {}); } catch (e) { /* signed out anyway */ } await wipe(); P.close(); showLogin(''); }), 'd')] }); }
+
+/* =========================================================
+   LISTS THAT UNFOLD DOWNWARD. The computer's own list lies over the button and can stick out of the window: here it opens right under the
+   button, as wide as the button, as if it were one piece. The <select> stays what it was, so everything that works with it stays the same.
+   The same function runs inside the big windows. On a phone or a tablet the device's own list is better and stays
+   ========================================================= */
+function dropMenus() {
+  if (window.matchMedia && matchMedia('(pointer:coarse)').matches) return;
+  var D = document, O = null, typed = '', typeAt = 0;
+  function el(c, t) { var e = D.createElement('div'); e.className = c; if (t != null) e.textContent = t; return e; }
+  function css() {
+    if (D.getElementById('ddcss')) return; var s = D.createElement('style'); s.id = 'ddcss';
+    s.textContent = '.ddm{position:fixed;z-index:95;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border-radius:0 0 9px 9px;box-shadow:0 16px 30px rgba(0,0,0,.22);padding:0 0 5px;user-select:none;-webkit-user-select:none;animation:ddd .15s ease-out;font-weight:400;line-height:1.3;text-align:left}.ddm.up{border-radius:9px 9px 0 0;padding:5px 0 0;box-shadow:0 -12px 30px rgba(0,0,0,.2);animation-name:ddu}'
+      + '.ddm .ddl{height:1px;margin:0 10px 4px;background:currentColor;opacity:.16}.ddm.up .ddl{margin:4px 10px 0}.ddg{padding:9px 14px 3px;font-size:.84em;opacity:.68;font-weight:600}.ddo{position:relative;padding:8px 14px 8px 34px;cursor:pointer;overflow-wrap:anywhere;min-height:1.3em}.ddo.at{background:rgba(120,110,70,.17)}.ddo.on{font-weight:700}.ddo.on:before{content:"\\2713";position:absolute;left:13px}.ddo.no{opacity:.45;cursor:default}'
+      + 'select.ddx{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;outline:0!important}select.ddx.ddup{border-radius:0 0 7px 7px!important}'
+      + '@keyframes ddd{from{clip-path:inset(0 -40px 100% -40px)}to{clip-path:inset(0 -40px -60px -40px)}}@keyframes ddu{from{clip-path:inset(100% -40px 0 -40px)}to{clip-path:inset(-60px -40px 0 -40px)}}@media(prefers-reduced-motion:reduce){.ddm{animation:none}}';
+    (D.head || D.documentElement).appendChild(s);
+  }
+  function close() { if (!O) return; var o = O; O = null; o.m.remove(); o.s.classList.remove('ddx', 'ddup'); o.s.removeAttribute('aria-expanded'); o.s.removeAttribute('data-dd'); }
+  function mark(i, see) { if (!O || i < 0 || i >= O.r.length) return; if (O.r[O.i]) O.r[O.i].e.classList.remove('at'); O.i = i; var e = O.r[i].e; e.classList.add('at'); if (see) e.scrollIntoView({ block: 'nearest' }); }
+  function step(n) { var i = O.i, k = 0; do { i += n; k++; if (i < 0 || i >= O.r.length) return; } while (O.r[i].o.disabled && k < 999); mark(i, 1); }
+  function pick(i) {
+    var o = O, r = o && o.r[i]; if (!r || r.o.disabled) return; var s = o.s, v = r.o.value, was = s.value, at = s.selectedIndex; close(); if (!s.isConnected) return;
+    var n = r.o.isConnected ? [].indexOf.call(s.options, r.o) : [].findIndex.call(s.options, function (x) { return x.value === v; }); if (n < 0) return;      // the list was made new meanwhile: found again by what it stands for
+    s.focus({ preventScroll: true }); if (n === at && v === was) return; s.selectedIndex = n; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function open(s) {
+    close(); css(); var r = s.getBoundingClientRect(), c = getComputedStyle(s), m = el('ddm'), rows = [], cur = -1, bg = c.backgroundColor, line = parseFloat(c.borderLeftWidth) > 0;
+    m.setAttribute('role', 'listbox'); m.style.cssText = 'font-family:' + c.fontFamily.replace(/"/g, "'") + ';font-size:' + Math.max(14, parseFloat(c.fontSize)) + 'px;color:' + (c.color === 'rgba(0, 0, 0, 0)' ? '#2b2929' : c.color) + ';background:' + (/rgba\(.*, 0\)|transparent/.test(bg) ? '#fff' : bg) + ';border:' + (line ? c.borderLeftWidth + ' ' + c.borderLeftStyle + ' ' + c.borderLeftColor : '0 solid');
+    m.appendChild(el('ddl'));
+    [].forEach.call(s.children, function add(x) {
+      if (x.tagName === 'OPTGROUP') { if (x.label) m.appendChild(el('ddg', x.label)); [].forEach.call(x.children, add); return; }
+      if (x.tagName !== 'OPTION' || x.hidden) return; var e = el('ddo', x.textContent || '\u00a0'), i = rows.length; e.setAttribute('role', 'option'); if (x.disabled) e.classList.add('no'); if (x.selected) { cur = i; e.classList.add('on'); e.setAttribute('aria-selected', 'true'); }
+      e.addEventListener('mousemove', function () { if (O && O.i !== i && !x.disabled) mark(i); }); e.addEventListener('click', function () { pick(i); }); rows.push({ e: e, o: x }); m.appendChild(e);
+    });
+    if (!rows.length) return; m.style.visibility = 'hidden'; m.style.minWidth = r.width + 'px'; m.style.width = 'max-content'; m.style.maxWidth = Math.min(innerWidth - 12, Math.max(r.width, 480)) + 'px'; D.body.appendChild(m);
+    var under = innerHeight - r.bottom - 10, over = r.top - 10, up = under < Math.min(m.scrollHeight, 200) && over > under, w = m.offsetWidth; if (w <= r.width + 26) { m.style.width = m.style.maxWidth = r.width + 'px'; w = r.width; } else m.style.borderTopRightRadius = up ? '' : '9px';
+    m.style.left = Math.max(4, Math.min(r.left, innerWidth - w - 6)) + 'px'; m.style.maxHeight = Math.max(90, up ? over : under) + 'px'; if (up) { m.classList.add('up'); m.appendChild(m.firstChild); m.style.bottom = innerHeight - r.top - 1 + 'px'; m.style.borderBottom = 0; } else { m.style.top = r.bottom - 1 + 'px'; m.style.borderTop = 0; }
+    m.style.visibility = ''; m.addEventListener('mousedown', function (e) { e.preventDefault(); }); s.classList.add('ddx'); if (up) s.classList.add('ddup'); s.setAttribute('aria-expanded', 'true'); s.setAttribute('data-dd', '1'); O = { s: s, m: m, r: rows, i: -1 }; typed = ''; mark(cur < 0 ? 0 : cur, 1);
+  }
+  D.addEventListener('mousedown', function (e) {
+    var t = e.target; if (O && O.m.contains(t)) return; var s = t && t.closest ? t.closest('select') : null, same = O && O.s === s; close();
+    if (!s || e.button || s.multiple || s.size > 1 || s.disabled || s.closest('.pl.old')) return; e.preventDefault(); s.focus({ preventScroll: true }); if (!same) open(s);
+  }, true);
+  D.addEventListener('keydown', function (e) {
+    var k = e.key, s = e.target; if (!O) { if (s && s.tagName === 'SELECT' && !s.multiple && !(s.size > 1) && !s.disabled && !s.closest('.pl.old') && (k === ' ' || k === 'ArrowDown' || k === 'ArrowUp') && !e.metaKey && !e.ctrlKey) { e.preventDefault(); e.stopPropagation(); open(s); } return; }
+    if (k === 'Tab') { close(); return; } if (e.metaKey || e.ctrlKey || k === 'Shift' || k === 'Alt' || k === 'Meta' || k === 'Control') return; e.preventDefault(); e.stopPropagation();
+    if (k === 'Escape') { var b = O.s; close(); b.focus({ preventScroll: true }); } else if (k === 'ArrowDown') step(1); else if (k === 'ArrowUp') step(-1); else if (k === 'Home') { mark(0, 1); } else if (k === 'End') { mark(O.r.length - 1, 1); } else if (k === 'Enter' || (k === ' ' && (!typed || Date.now() - typeAt > 900))) pick(O.i);
+    else if (k.length === 1) { typed = Date.now() - typeAt > 900 ? k : typed + k; typeAt = Date.now(); var q = typed.toLowerCase(), i = O.r.findIndex(function (x) { return x.o.textContent.trim().toLowerCase().indexOf(q) === 0; }); if (i < 0) i = O.r.findIndex(function (x) { return x.o.textContent.toLowerCase().indexOf(q) >= 0; }); if (i >= 0) mark(i, 1); }
+  }, true);
+  D.addEventListener('scroll', function (e) { if (O && !O.m.contains(e.target)) close(); }, true); addEventListener('resize', close); addEventListener('blur', close);
+}
+dropMenus();
 
 /* =========================================================
    THE ATTORNEY'S WORD FILE: read it, fill the gaps, draw it as a PDF. The words stay his. What can't be drawn is said, never dropped
@@ -1704,7 +1757,7 @@ async function openWin1(w, v, o) {
   const plan = H && H.plan, once = {}, WRITE = /save|set|new|hire|no$|gone|mark|answer|tick|apply|measure|price$|why|send|discard|drop/i, say1 = (id, ok, r) => { if (WN === W && fr.contentWindow) fr.contentWindow.postMessage({ bpo: 1, id, ok, r }, '*'); };
   const on = async e => {
     if (e.source !== fr.contentWindow || !e.data || !e.data.bpo) return; const m = e.data;
-    if (m.t === 'ready') { try { let html = await W.html; const ls1 = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.indexOf('bpw_') === 0) ls1[k.slice(4)] = localStorage.getItem(k); } const kept1 = w === 'estimate' ? { house: o.house || '', job: o.job || '', tmp: o.tmp || '', name: o.name || '' } : null, js = x => JSON.stringify(x).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, ' '); if (kept1) html = html.replace('/*KEPT*/null', () => js(kept1)); html = html.replace(/<head>/i, () => '<head><script>' + SHIM.replace('__LS__', () => js(ls1)) + '</' + 'script>'); fr.contentWindow.postMessage({ html }, '*'); ld.remove(); } catch (err) { if (WN === W) { W.close(1); oops(err); } } return; }
+    if (m.t === 'ready') { try { let html = await W.html; const ls1 = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.indexOf('bpw_') === 0) ls1[k.slice(4)] = localStorage.getItem(k); } const kept1 = w === 'estimate' ? { house: o.house || '', job: o.job || '', tmp: o.tmp || '', name: o.name || '' } : null, js = x => JSON.stringify(x).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, ' '); if (kept1) html = html.replace('/*KEPT*/null', () => js(kept1)); html = html.replace(/<head>/i, () => '<head><script>' + SHIM.replace('__LS__', () => js(ls1)) + '\n;(' + dropMenus + ')();</' + 'script>'); fr.contentWindow.postMessage({ html }, '*'); ld.remove(); } catch (err) { if (WN === W) { W.close(1); oops(err); } } return; }
     if (m.t === 'close') { W.close(); return; } if (m.t === 'esc') { return; } if (m.t === 'ls') { ls('bpw_' + String(m.k).slice(0, 60), m.v == null ? null : String(m.v).slice(0, 200000)); return; }
     if (m.t === 'go') { W.wrote = 1; W.close(); winGo(m.m, m.a || {}); return; }
     if (m.t === 'lib') { try { say1(m.id, 1, [await libText('jspdf.umd.min.js'), await libText('jspdf.plugin.autotable.min.js')]); } catch (err) { say1(m.id, 0, 'net'); } return; }
@@ -1757,4 +1810,4 @@ window.addEventListener('online', () => { if (S.off) refresh(); }); window.addEv
 boot();
 
 
-/* 754930e0e3 */
+/* 5435735993 */
