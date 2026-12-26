@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: https:; font-src data:; form-action 'none'; base-uri 'none'">
+<title>BreezePoint</title></head><body>
+<script>
+/* One window of the sheet, shown inside the program. This frame has no access to the page around it: no keys, no storage.
+   The page sends the window's own code in, and passes its questions on to the sheet. */
+addEventListener('message', function (e) { if (e.source !== parent || !e.data || typeof e.data.html !== 'string') return; var h = e.data.html; document.open(); document.write(h); document.close(); });
+parent.postMessage({ bpo: 1, t: 'ready' }, '*');
+</script></body></html>

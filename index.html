@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; frame-src 'self' blob: https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#373535">
+<title>BreezePoint</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css?v=8d66ac1c4c">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/inter-latin-400-normal.woff2">
+</head>
+<body>
+<div id="app" hidden>
+<header id="top"></header>
+<nav id="tabs" role="tablist" aria-label="Where you are"></nav>
+<main id="main"></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>This program needs JavaScript.</noscript>
+<script src="app.js?v=8d66ac1c4c"></script>
+</body>
+</html>
