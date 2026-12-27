@@ -669,9 +669,10 @@ all("MEP").forEach(function (r) {
 var tt = g(r, "trade"), it = g(r, "item"), k = tt + ":" + it, lab = nm[it] || it.replace(/_/g, " ").replace(/^./, function (c) { return c.toUpperCase(); });
 if (/^breaker|^grounding|^ground_rod/.test(it)) lab = lab.replace("Breaker 1p", "Breakers 1-pole").replace("Breaker 2p", "Breakers 2-pole");
 var X = M[k] || (M[k] = line(tr[tt] || "elec", k, lab, { unit: "each", each: 1, waste: 0 }));
-var v = track(function () { return N(r, lab); });
+var v = track(function () { return N(r, lab); }), vq = (set.vents || {})[r.id]; if (vq && (vq.n != null || vq.w === "no")) v.v = vq.w === "no" ? 0 : +vq.n;
 X.add(r, g(r, "level") + " " + g(r, "room") + (g(r, "spec") ? ": " + g(r, "spec").slice(0, 50) : ""), v.v, v.s);
 });
+(set.vadd || []).forEach(function (a) { var k = a.k === "r" ? "return_grille" : "supply_register", X = M["hvac:" + k] || (M["hvac:" + k] = line("hvac", "hvac:" + k, nm[k], { unit: "each", each: 1, waste: 0 })); if (a.w !== "no") X.add(null, a.lv + " " + a.room, +a.n || 0); });
 Object.keys(M).map(function (k) { return M[k]; }).sort(function (a, b) { return b.net - a.net; }).forEach(function (L) { put(L); });
 var sf = levels.reduce(function (s, x) { return s + (x.level !== "L0" || (bsmtAns && /^fin/i.test(bsmtAns.v)) ? num(g(x.r, "sf_plan")) || 0 : 0); }, 0);
 ["plumb", "elec", "hvac"].forEach(function (t) { out[t].basis = sf ? { n: sf, unit: "sq ft of house" } : null; });
@@ -819,7 +820,7 @@ out[t].areas = areas.map(function (A) { return { id: A.id, name: A.name, loc: A.
 if (gq) out[t].notes.push({ k: "garage", v: gq.v, id: gq.id });
 out[t].basis = { n: areas.reduce(function (s, A) { return s + (A.on ? A.sf : 0); }, 0), unit: "sq ft insulated" };
 })();
-var floorTable = [];
+var floorTable = [], vents = [], ventWhy = "";
 (function () {
 var t = "floor", MAT = [["hardwood", /hard ?wood|\bwood\b/i, "Hardwood"], ["tile", /tile|ceramic|porcelain|stone/i, "Tile"], ["lvp", /lvp|vinyl|lvt/i, "Vinyl plank (LVP)"], ["carpet", /carpet/i, "Carpet"], ["laminate", /laminate/i, "Laminate"], ["epoxy", /epoxy/i, "Epoxy"], ["none", /concrete|unfinished|none/i, "Nothing (bare)"]];
 function mat(s) { var m = MAT.filter(function (x) { return x[1].test(s); })[0]; return m ? m[0] : ""; }
@@ -883,6 +884,48 @@ mo.grp = gr.grp = "tset"; put(mo.add(null, fmt(allT) + " sq ft of tile", allT / 
 }
 out.tile.basis = { n: net(TL), unit: "sq ft of tile" };
 ["floor", "carpet", "tile"].forEach(function (k) { out[k].table = floorTable; out[k].mats = MAT.map(function (x) { return [x[0], x[2]]; }); });
+var RV = /^(supply|return)_(register|grille|diffuser|vent)$|^(floor_)?(register|grille|diffuser|vent)$/, hv = all("MEP").filter(function (r) { return g(r, "trade") === "hvac"; }), VQ = set.vents || {};
+var above = hv.some(function (r) { return /^L[23]$/.test(lvl(r)) && /ATTIC/.test(norm(g(r, "room"))); }), below = levels.some(function (x) { return x.level === "L0"; }) || /basement|crawl|mixed/i.test(g(all("PROJECT")[0], "foundation"));
+function onFloor(lv, name) {
+var n = norm(name), a = floorTable.filter(function (x) { return x.level === lv && n; });
+return a.filter(function (x) { return norm(x.room) === n; })[0] || a.filter(function (x) { return norm(x.room).indexOf(n) === 0 || n.indexOf(norm(x.room)) === 0; })[0] || {};
+}
+function vsize(s) { var m = String(s || "").match(/(\d{1,2}(?:\.\d+)?)\s*["\u201d]?\s*[x\u00d7]\s*(\d{1,2}(?:\.\d+)?)/i), a = m && [+m[1], +m[2]].sort(function (p, q) { return p - q; }); return a && a[0] > 0 ? a.join("x") : ""; }
+// in the floor, the wall or the ceiling: what the plans say, or how the pipes run
+function vwhere(r, lv, ret) {
+var f = g(r, "where"), s = g(r, "spec") + " " + g(r, "note");
+if (/^floor/i.test(f)) return ["floor", "plan"];
+if (/^(wall|toe|base|side)/i.test(f)) return ["wall", "plan"];
+if (/^ceil/i.test(f)) return ["ceil", "plan"];
+if (/(in|at) the ceiling|ceiling (at|reg|grille|vent|diff)|, ceiling/i.test(s)) return ["ceil", "plan"];
+if (/toe.?kick|side ?wall|(in|on) the wall|wall (reg|grille|vent)|baseboard/i.test(s)) return ["wall", "plan"];
+if (/floor (reg|grille|vent|diff)|in the floor/i.test(s)) return ["floor", "plan"];
+return [ret ? "wall" : lv === "L0" ? "ceil" : lv === "L1" ? (below ? "floor" : "ceil") : above ? "ceil" : "floor", "rule"];
+}
+vents = hv.filter(function (r) { return RV.test(g(r, "item")); }).map(function (r) {
+var lv = lvl(r), ret = /^return/.test(g(r, "item")), w = vwhere(r, lv, ret), q = VQ[r.id] || {}, n0 = num(g(r, "count"));
+var v = { id: r.id, lv: lv, room: g(r, "room"), kind: ret ? "r" : "s", n0: n0 == null ? 1 : n0, w0: w[0], s0: vsize(g(r, "size")) || vsize(g(r, "spec")), by: q.w ? "mine" : w[1], r: r, mat: onFloor(lv, g(r, "room")).v || "" };
+v.n = q.n != null ? +q.n : v.n0; v.w = q.w || v.w0; v.s = q.s || v.s0;
+return v;
+}).concat((set.vadd || []).map(function (a) { return { id: a.id, lv: a.lv, room: a.room, kind: a.k || "s", n: +a.n || 0, w: a.w || "floor", s: a.s || "", by: "mine", mine: 1, r: null, mat: onFloor(a.lv, a.room).v || "" }; }));
+vents.forEach(function (v) { v.wood = /^(hardwood|lvp|laminate)$/.test(v.mat); });
+vents = vents.map(function (v, i) { return [v, i]; }).sort(function (a, b) { var p = a[0].lv === "L0" ? "L9" : a[0].lv, q = b[0].lv === "L0" ? "L9" : b[0].lv; return p < q ? -1 : p > q ? 1 : (a[0].kind === "r") - (b[0].kind === "r") || a[1] - b[1]; }).map(function (x) { return x[0]; });
+ventWhy = [below ? "I took: first floor in the floor, because the pipes come up from the basement" : "I took: first floor in the ceiling, because there is no basement for the pipes", vents.some(function (v) { return /^L[23]$/.test(v.lv); }) ? (above ? "upper floor in the ceiling, because its ducts are in the attic" : "upper floor in the floor") : "", "returns in the wall"].filter(Boolean).join("; ") + ".";
+if (wood.length) {
+var VN = { flush: "wood, flush with the floor", top: "wood, on top of the floor", metal: "metal" }, G2 = {}, inW = vents.filter(function (v) { return v.wood && v.w === "floor" && v.n > 0; });
+var vk = inW.length ? choice(t, "ventKind", "Vents in the wood floor", [["flush", "Wood, flush with the floor"], ["top", "Wood, lies on top"], ["metal", "Metal"], ["no", "Somebody else brings them"]], "flush") : "no";
+if (vk !== "no") inW.forEach(function (v) {
+var rt = v.kind === "r", gk = (v.s ? "" : "z") + (rt ? "r" : "") + v.s, X = G2[gk] || (G2[gk] = line(t, "vent:" + vk + ":" + (rt ? "r" : "") + (v.s || "?"), (rt ? "Floor return vents" : "Floor vents") + (v.s ? " " + v.s.split("x").map(function (n) { return n + '"'; }).join(" \u00d7 ") : ", size not known yet") + ", " + VN[vk], { unit: "pcs", each: 1, waste: 0, how: "Vents in the floor of rooms with wood. You change them in the list of vents" }));
+var c = track(function () { if (v.r && g(v.r, "count") !== "") V(v.r, "count", "n", 1, "vents"); });
+X.add(v.r, v.lv + " " + v.room, v.n, c.s); (X.rooms || (X.rooms = [])).push([v.lv, v.room, v.n]);
+});
+Object.keys(G2).sort().forEach(function (k) { put(G2[k]); });
+if (L.hardwood) {
+var gl = choice(t, "glue", "Glue under the wood", [["ask", "He says if it needs glue"], ["none", "No glue, only nails"], ["assist", "Nails and glue"], ["full", "Glue only"]], "ask"), hw = net([L.hardwood]);
+if (gl === "assist") put(line(t, "gluesaus", "Floor glue, 20 oz sausages", { unit: "pcs", each: 1, waste: 0, how: "Nails and glue: a line of glue about every 7 inches. One sausage makes 60 ft of line (Bostik), that is about 35 sq ft" }).add(null, fmt(hw) + " sq ft of wood", hw / 35, L.hardwood.src));
+if (gl === "full") put(line(t, "gluepail", "Floor glue, 4 gallon pails", { unit: "pails", each: 1, waste: 0, how: "Glue only, solid wood: about 35 sq ft for a gallon (Bostik)" }).add(null, fmt(hw) + " sq ft of wood", hw / 140, L.hardwood.src));
+}
+}
 })();
 (function () {
 var t = "trim", D = {}, base = line(t, "base", "Baseboard", { unit: "ft", how: "Around each room minus doors" }), cd = line(t, "casedoor", "Door casing", { unit: "ft", how: "Both sides of every inside door and trimmed opening" }), cw = line(t, "casewin", "Window casing", { unit: "ft", how: "Around each window" });
@@ -988,7 +1031,8 @@ levels.forEach(function (x) {
 var sf = num(g(x.r, "sf_plan")), a = rooms.filter(function (r) { return r.level === x.level && !/garage|porch|patio/.test(r.kind); }).reduce(function (s, r) { return s + (num(g(r.r, "area")) || 0); }, 0);
 if (sf && a > sf * 1.08) warn.push({ k: "big", level: x.level, rooms: Math.round(a), sf: Math.round(sf) });
 });
-return { trades: res, count: count, warn: warn,
+vents.forEach(function (v) { delete v.r; });
+return { trades: res, count: count, warn: warn, vents: vents, ventWhy: ventWhy, ventRooms: floorTable.map(function (x) { return [x.level, x.room]; }).sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; }), ventsOk: !!C.ventsOk,
 missing: Object.keys(missing).map(function (k) { return missing[k]; }).sort(function (a, b) { return (a.st === "miss" ? 0 : 1) - (b.st === "miss" ? 0 : 1) || b.n - a.n; }),
 walls: walls.map(function (w) { return { id: w.id, level: w.level, kind: w.kind, a: w.a, b: w.b, len: g(w.r, "len"), ht: g(w.r, "ht"), sys: w.sys, def: w.def, printed: w.printed }; }) };
 }
@@ -1210,4 +1254,4 @@ return { KINDS: KINDS, subOf: subOf, match: match, itemName: itemName, itemUnit:
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = EST;
 
-/* ba3bb66c */
+/* 67f799c2 */
