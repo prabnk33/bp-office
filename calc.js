@@ -239,7 +239,7 @@ var TOOLS = (function () {
   "use strict";
   // ---------- all text ----------
   var X = {
-    title: "Calculators", all: "Calculators", back: "Back", withPr: "With prices", noPr: "Measuring", noHouse: "Pick a house", clear: "Clear", cost: "Cost", share: "Share", copied: "Copied", next: "Next", done: "Done", add: "+ Add another", from: "From the plans", close: "Close", count: "How many",
+    title: "Calculators", all: "Calculators", back: "Back", withPr: "With prices", noPr: "Measuring", noHouse: "Pick a house", clear: "Clear", cost: "Cost", share: "Share", copied: "Copied", next: "Next", hide: "Hide keyboard", done: "Done", add: "+ Add another", from: "From the plans", close: "Close", count: "How many",
     toCell: "Put in the cell", toCellHint: "Click a cell in the sheet, then the arrow next to a number.", putOk: function (a) { return "Put in " + a; }, putAsk: function (a, w) { return a + " has \u201c" + w + "\u201d in it. Replace it?"; }, replace: "Replace", cancel: "Cancel",
     fill: "Fill in the sizes to see the answer.", bad: "I can\u2019t read that size.", nothing: "The plans have nothing for this.",
     calc: { mix: "Feet and square feet can\u2019t be added. Use Tile & floors to add rooms.", big: "That is more than length \u00d7 width \u00d7 height.", zero: "Can\u2019t divide by zero.", div: "Can\u2019t divide that way around." },
@@ -769,7 +769,7 @@ var TOOLS = (function () {
       });
       if (root1) return;
       all("[data-opt]").forEach(function (b) { b.onclick = function () { var q = specOf(b.getAttribute("data-at"), b.getAttribute("data-k")); q.o[q.f.k] = b.getAttribute("data-opt"); keep(); closePad(); drawTool(); helpFor(b.getAttribute("data-at"), b.getAttribute("data-k")); }; });
-      all("[data-set]").forEach(function (b) { b.onclick = function () { var q = specOf(b.getAttribute("data-at"), b.getAttribute("data-k")), i = b.parentNode.parentNode.querySelector("input"); q.o[q.f.k] = b.getAttribute("data-set"); i.value = shown(q.o, q.f); keep(); result(); }; });
+      all("[data-set]").forEach(function (b) { b.onclick = function () { var q = specOf(b.getAttribute("data-at"), b.getAttribute("data-k")), i = b.parentNode.parentNode.querySelector("input"); q.o[q.f.k] = b.getAttribute("data-set"); i.value = shown(q.o, q.f); if (cur === i) hilite(i, 1); keep(); result(); }; });
     }
     function nextOf(i) { var a = all("input[data-k]"), n = a[a.indexOf(i) + 1]; if (n) n.focus(); else { i.blur(); closePad(); } }
     function answer() { var d = DEF[view], st = V(view); return d.calc(read(st, d.f), d.shapes ? pieces(d, st) : [], st); }
@@ -929,30 +929,41 @@ var TOOLS = (function () {
     }
 
     // ---------- the number pad on the phone ----------
-    function closePad() { if (host.touch) { helpEl.hidden = true; helpEl.innerHTML = ""; } pad.hidden = true; pad.innerHTML = ""; if (cur) { cur.classList.remove("cur"); cur = null; } box.classList.remove("padded"); }
+    function closePad() { if (host.touch) { helpEl.hidden = true; helpEl.innerHTML = ""; } pad.hidden = true; pad.innerHTML = ""; if (cur) { hilite(cur, 0); cur.classList.remove("cur"); cur = null; } box.classList.remove("padded"); }
+    function hidePad() { var i = cur, o = i && !i.classList.contains("bad") && specAt(i); closePad(); if (!i) return; if (o && o.f) i.value = shown(o.o, o.f); i.blur(); }
+    // What is in the box is marked as soon as he taps it, like selected text: the first key types over it. A second tap takes the mark off, to change only the end
+    function hilite(i, on) {
+      i.dataset.fresh = on ? "1" : ""; on = !!on && !!i.value; i.classList.toggle("all", on); if (!on) return;
+      var c = getComputedStyle(i), x = document.createElement("canvas").getContext("2d"); x.font = c.fontWeight + " " + c.fontSize + " " + c.fontFamily; i.style.setProperty("--tw", Math.ceil(x.measureText(i.value).width) + 2 + "px");
+    }
     function openPad(i, f) {
-      if (cur) cur.classList.remove("cur");
-      cur = i; i.classList.add("cur"); i.dataset.fresh = "1";
+      if (cur !== i) { if (cur) { hilite(cur, 0); cur.classList.remove("cur"); } i._at = Date.now(); }
+      cur = i; i.classList.add("cur"); hilite(i, 1);
       var len = f.t === "len" || (f.t === "raw"), six = pad.dataset.six === "1";
       var frs = six ? ["1/16", "3/16", "5/16", "7/16", "9/16", "11/16", "13/16", "15/16"] : ["1/8", "1/4", "3/8", "1/2", "5/8", "3/4", "7/8"];
-      pad.innerHTML = (len ? '<div class="tl-frs' + (six ? " six" : "") + '">' + frs.map(function (x) { return '<button type="button" data-p="' + x + '">' + x + "</button>"; }).join("") + '<button type="button" class="tog" data-p="tog">' + (six ? "8ths" : "16ths") + "</button></div>" : "") +
+      pad.innerHTML = '<div class="tl-pbar"><button type="button" data-p="hide"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.500" width="18" height="11" rx="2"/><path d="M7 7.500h.01M11 7.500h.01M15 7.500h.01M8 11h8M9 18.500l3 2.500 3-2.500"/></svg>' + X.hide + "</button></div>" + (len ? '<div class="tl-frs' + (six ? " six" : "") + '">' + frs.map(function (x) { return '<button type="button" data-p="' + x + '">' + x + "</button>"; }).join("") + '<button type="button" class="tog" data-p="tog">' + (six ? "8ths" : "16ths") + "</button></div>" : "") +
         '<div class="tl-keys">' + [["7", "8", "9", "bk"], ["4", "5", "6", len ? "'" : "C"], ["1", "2", "3", len ? '"' : ""], ["0", ".", len ? "/" : "", "next"]].map(function (r) { return r.map(function (k) { return k ? '<button type="button" data-p="' + e(k) + '"' + (k === "next" ? ' class="eq"' : /['"]/.test(k) ? ' class="u"' : /\d|\./.test(k) ? "" : ' class="op"') + ">" + (k === "bk" ? "\u232b" : k === "next" ? X.next : k === "'" ? "ft \u2032" : k === '"' ? "in \u2033" : k) + "</button>" : "<span></span>"; }).join(""); }).join("") + "</div>";
       pad.hidden = false; box.classList.add("padded");
       all("[data-p]", pad).forEach(function (b) { b.onclick = function () { key(b.getAttribute("data-p"), f); }; });
       setTimeout(function () { if (cur === i) i.scrollIntoView({ block: "center" }); }, 30);
     }
     function key(k, f) {
-      var i = cur; if (!i) return; var line1 = helpEl.innerHTML;
-      if (k === "tog") { pad.dataset.six = pad.dataset.six === "1" ? "" : "1"; var fresh = i.dataset.fresh; openPad(i, f); i.dataset.fresh = fresh; helpEl.innerHTML = line1; helpEl.hidden = !line1; return; }
+      var i = cur; if (!i) return; var line1 = helpEl.innerHTML; if (k === "hide") return hidePad();
+      if (k === "tog") { pad.dataset.six = pad.dataset.six === "1" ? "" : "1"; var fresh = i.dataset.fresh; openPad(i, f); hilite(i, fresh === "1"); helpEl.innerHTML = line1; helpEl.hidden = !line1; return; }
       if (k === "next") { if (!i.classList.contains("bad")) { var o = specAt(i); if (o) i.value = shown(o.o, o.f); } nextOf(i); return; }
-      var s = i.dataset.fresh === "1" && k !== "bk" ? "" : i.value; i.dataset.fresh = "";
+      var s = i.dataset.fresh === "1" ? "" : i.value;
       if (k === "bk") s = s.slice(0, -1); else if (k === "C") s = "";
       else if (/\//.test(k) && k.length > 1) { if (/\/\d/.test(s)) return; s += (/\d$/.test(s) ? " " : /'$/.test(s) ? " " : "") + k; }
       else if (k === "'" || k === '"') { if (!/\d$/.test(s) || s.indexOf(k) >= 0) return; s += k + (k === "'" ? " " : ""); }
+      else if (k === "/" && !/\d$/.test(s)) return;
       else s += k;
       if (s.length > 22) return;
-      i.value = s; i.oninput();
+      hilite(i, 0); i.value = s; i.oninput();
     }
+    if (host.touch) box.addEventListener("click", function (x) {
+      var i = x.target; if (i.tagName === "INPUT" && i.readOnly && i.onfocus) { if (cur !== i) i.onfocus(); else if (Date.now() - i._at > 400) hilite(i, i.dataset.fresh !== "1"); return; }
+      if (!pad.hidden && body.contains(i) && !i.closest("button,a,input,select,textarea,label")) hidePad();      // a tap next to the boxes puts the keyboard away too
+    });
     function specAt(i) { return i.getAttribute("data-at") == null || view === "house" ? null : specOf(i.getAttribute("data-at"), i.getAttribute("data-k")); }
 
     // ---------- feet and inches ----------
@@ -1039,15 +1050,18 @@ var TOOLS = (function () {
       }
     }
     // a real keyboard (the sheet window)
-    // Only what is meant for it: never a number he types into another box of the page, and nothing at all once this calculator is gone
+    // An open calculator hears the number keys wherever he clicked last. Never a number he types into a box of the page, and nothing at all once this calculator is gone
     var mine = !host.side || !!host.mine;
     function onDown(x) { if (!root.isConnected) return off(); mine = !host.side || root.contains(x.target); }
     function off() { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onDown, true); }
+    function typing(on) { return !!on && (on.isContentEditable || /^(TEXTAREA|IFRAME|OBJECT|EMBED)$/.test(on.tagName) || on.tagName === "INPUT" && !/^(button|checkbox|radio|file|submit|reset|image|range|color)$/.test(on.type)); }
     function onKey(x) {
       if (!root.isConnected) return off();
-      var on = x.target, free = !on || on === document.body || on === document.documentElement || on === document; if (!(free ? mine : root.contains(on))) return;
-      if (!isF(view) || x.metaKey || x.ctrlKey || x.altKey || !wrap.hidden) return;
+      if (x.defaultPrevented || !isF(view) || x.metaKey || x.ctrlKey || x.altKey || !wrap.hidden) return;
+      var on = x.target, free = !on || on === document.body || on === document.documentElement || on === document, inn = free ? mine : root.contains(on); if (typing(on)) return;
+      if (!inn && !/^[\d.,+*\/=%xX-]$/.test(x.key)) return;      // he was somewhere else on the page: Enter, Space, Esc and Delete stay there
       var k = x.key, m = { Enter: "=", "=": "=", Backspace: "bk", Escape: "C", Delete: "C", x: "*", X: "*", "*": "*", "+": "+", "-": "-", ",": ".", " ": '"', "\u2032": "'", "\u2033": '"' };
+      if (!inn) { mine = true; root.tabIndex = -1; root.focus({ preventScroll: true }); }      // from here on every key is for the calculator, also Enter
       if (view === "num") { if (/['" ,\u2032\u2033]/.test(k)) return; if (k === "/") k = "div"; else k = m[k] || k; if (k === "%") { x.preventDefault(); return feetKey(k); } }
       else if (k === "/" && !/\d$/.test(C.cur)) k = "div"; else k = m[k] || k;                                         // 1/2 while typing, divide after a number is done
       if (/^(\d|\.|'|"|\/|\*|\+|-|=|bk|C|div)$/.test(k)) { x.preventDefault(); feetKey(k); }
@@ -1263,9 +1277,9 @@ var TOOLS = (function () {
     say0(); draw();
     // the house he picked on the main screen
     function house(p) { var q = D && D.projects && D.projects.filter(function (x) { return x === p || x.split(",")[0].toLowerCase() === String(p || "").split(",")[0].trim().toLowerCase(); })[0]; if (q && q !== D.project) { D.project = q; D.items = null; D.prices = null; D.sf = 0; H.open = ""; H.fix = 0; refresh(q, true); top(); } }
-    return { draw: draw, go: go, house: house, refresh: refresh, flush: flush, state: function () { return { view: view, D: D, Q: Q, C: C }; } };
+    return { key: function (k) { mine = false; onKey({ key: k, target: null, preventDefault: function () {} }); }, draw: draw, go: go, house: house, refresh: refresh, flush: flush, state: function () { return { view: view, D: D, Q: Q, C: C }; } };
   }
   return { mount: mount, DEF: DEF, X: X, planList: planList, houseItem: houseItem, saveItems: saveItems };
 })();
 
-/* 36ade26a */
+/* 6fdee11b */

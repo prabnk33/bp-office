@@ -201,7 +201,7 @@ function ventsList(o){
    sign-in is checked, and it is wiped when the sign-in ends. Texts from outside are only ever shown as text. */
 'use strict';
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwDtKAcMgS8cnfoxIh0Lg1ernixxZJvID6vpswU-tpVlPIht-3noQYb4qjIwOu0xZrDsA/exec';
-const APP_VERSION = '2.2', OWN = 'Office';
+const APP_VERSION = '2.3', OWN = 'Office';
 // a piece that isn't there is left out, like in h(): never the word “null” on the screen
 ['replaceChildren', 'append', 'prepend'].forEach(k => { const f = Element.prototype[k]; Element.prototype[k] = function (...n) { return f.apply(this, n.flat(3).filter(x => x != null && x !== false && x !== '')); }; });
 const h = KIT.h, $ = id => document.getElementById(id), norm = s => String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ' ').trim(), usd = (n, full) => KIT.usd(n, full ? 0 : 1), R2 = KIT.r2;
@@ -2347,7 +2347,7 @@ SCR.look = { office: 1, draw: (d, B) => {
 } };
 
 /* ---------- calculators: the same ones as on the phone ---------- */
-let CALC = null; const calcLib = () => CALC || (CALC = (window.TOOLS ? Promise.resolve() : addJs('calc.js?v=36ade26a')).catch(e => { CALC = null; throw e; }));
+let CALC = null; const calcLib = () => CALC || (CALC = (window.TOOLS ? Promise.resolve() : addJs('calc.js?v=6fdee11b')).catch(e => { CALC = null; throw e; }));
 SCR.calc = { office: 1, draw: async (d, B) => {
   const a = S.at; S.at = ''; const t = h('div', { id: 'tl' }); B.replaceChildren(h('div.rowb.nosolo', btn('‹ Tools', () => go('tools')), h('span.sp', { style: 'flex:1' }), btn('Keep it on the side', () => { const n = S.prev && S.prev.m !== 'calc' ? S.prev : { m: 'today', h: S.h }; ls('bpo_side', '1'); go(n.m, n.h); }), btn('Its own window', sideOwn)), h('div.pn', { style: 'max-width:62rem;width:100%;margin:0 auto' }, t)); t.append(h('span.spin')); try { await calcLib(); } catch (e) { t.replaceChildren(h('p', say(e))); return; } if (S.m !== 'calc') return; t.replaceChildren();
   const ta = S.calc = calcMount(t, a || (SOLO ? calcLast() : '')); ta.refresh('', true).then(() => { if (S.m === 'calc' && S.calc === ta) calcHouse(ta); });
@@ -2397,7 +2397,7 @@ lib:function(){return code.p||(code.p=call({t:'lib'}).then(function(a){a.forEach
 view:function(box,id,pid){box.innerHTML='<div style="padding:40px 12px;text-align:center;color:#777">Opening the paper…</div>';call({t:'pages',f:id,p:pid||''}).then(function(a){box.innerHTML='';box.style.overflow='auto';var big=0;a.forEach(function(u){var i=document.createElement('img');i.src=u;i.title='Press the page to see it bigger';i.style.cssText='width:100%;max-width:none;display:block;margin:0 0 8px;background:#fff;cursor:zoom-in';i.onclick=function(e){var r=i.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;big=!big;[].forEach.call(box.children,function(q){q.style.width=big?'210%':'100%';q.style.cursor=big?'zoom-out':'zoom-in';});var n=i.getBoundingClientRect(),b=box.getBoundingClientRect();box.scrollLeft+=n.left+n.width*x-(b.left+b.width/2);box.scrollTop+=n.top+n.height*y-(b.top+b.height/2);};box.appendChild(i);});},function(e){box.innerHTML='<div style="padding:40px 12px;text-align:center;color:#777"></div>';box.firstChild.textContent=String(e||'The paper can’t be opened here.');});}};
 window.google={script:{run:R(),host:{close:function(){send({t:'close'});},setHeight:function(){},setWidth:function(){},editor:{focus:function(){}}}}};
 var L={getItem:function(k){return Object.prototype.hasOwnProperty.call(M,k)?M[k]:null;},setItem:function(k,v){M[k]=String(v);send({t:'ls',k:String(k),v:String(v)});},removeItem:function(k){delete M[k];send({t:'ls',k:String(k),v:null});}};try{Object.defineProperty(window,'localStorage',{value:L,configurable:true});}catch(e){}
-addEventListener('keydown',function(e){if(e.key==='Escape')send({t:'esc'});});
+addEventListener('keydown',function(e){var k=e.key,t=e.target;if(k==='Escape')send({t:'esc'});else if(/^[0-9.+*\\/=%xX-]$/.test(k)&&!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!(t&&(t.isContentEditable||/^(TEXTAREA|SELECT|IFRAME)$/.test(t.tagName)||t.tagName==='INPUT'&&!/^(button|checkbox|radio|file|submit|range)$/.test(t.type))))send({t:'key',k:k});});
 })();`;
 let WN = null;
 async function winHtml(w, v) { const k = 'win:' + w + '|' + v, ver = (S.T && S.T.v) || '', c = await kept(k); if (c && c.ver === ver && ver && w !== 'budget') return c.html; const r = await api('win', { w, v, tag: c && c.tag }, 90000), html = r.same ? c.html : r.html; if (w !== 'budget') keep(k, { ver, tag: r.tag, html }); return html; }
@@ -2412,7 +2412,8 @@ async function openWin1(w, v, o) {
   const on = async e => {
     if (e.source !== fr.contentWindow || !e.data || !e.data.bpo) return; const m = e.data;
     if (m.t === 'ready') { try { let html = await W.html; const ls1 = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.indexOf('bpw_') === 0) ls1[k.slice(4)] = localStorage.getItem(k); } const kept1 = w === 'estimate' ? { house: o.house || '', job: o.job || '', tmp: o.tmp || '', name: o.name || '' } : null, js = x => JSON.stringify(x).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, ' '); if (kept1) html = html.replace('/*KEPT*/null', () => js(kept1)); html = html.replace(/<head>/i, () => '<head><script>' + SHIM.replace('__LS__', () => js(ls1)) + '\n;(' + dropMenus + ')();</' + 'script>'); fr.contentWindow.postMessage({ html }, '*'); ld.remove(); } catch (err) { if (WN === W) { W.close(1); oops(err); } } return; }
-    if (m.t === 'close') { W.close(); return; } if (m.t === 'esc') { return; } if (m.t === 'ls') { ls('bpw_' + String(m.k).slice(0, 60), m.v == null ? null : String(m.v).slice(0, 200000)); return; }
+    if (m.t === 'close') { W.close(); return; } if (m.t === 'esc') { return; } if (m.t === 'key') { if (SD.ta) SD.ta.key(String(m.k).slice(0, 1)); return; }      // a number typed next to a big window is for the calculator on the side
+    if (m.t === 'ls') { ls('bpw_' + String(m.k).slice(0, 60), m.v == null ? null : String(m.v).slice(0, 200000)); return; }
     if (m.t === 'go') { W.wrote = 1; W.close(); winGo(m.m, m.a || {}); return; }
     if (m.t === 'lib') { try { say1(m.id, 1, [await libText('jspdf.umd.min.js'), await libText('jspdf.plugin.autotable.min.js')]); } catch (err) { say1(m.id, 0, 'net'); } return; }
     if (m.t === 'pages') { try { const f = await fileOf(winPaper(m)); say1(m.id, 1, await pagesOf(f.b)); } catch (err) { say1(m.id, 0, say(err)); } return; }
@@ -2480,4 +2481,4 @@ window.addEventListener('online', () => { if (S.off) refresh(); }); window.addEv
 boot();
 
 
-/* 9b86069f82 */
+/* b52de37881 */
