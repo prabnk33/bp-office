@@ -1027,6 +1027,7 @@ var TOOLS = (function () {
       var SG = { "*": "\u00d7 ", "/": "\u00f7 ", "-": "\u2212 ", "+": "+ ", "=": "= ", "": "" }, a = C.cur ? parseCur() : C.res || C.acc, num = view === "num", plain = num || (C.res ? C.resN : times());
       tp.innerHTML = C.tape.slice(host.touch ? -6 : -14).map(function (r) { return "<div>" + SG[r.op] + e(say(r.a, num || r.n && plain)) + "</div>"; }).join("") + (C.op && !C.cur ? "<div>" + SG[C.op] + "</div>" : "");
       body.querySelector(".tl-cur").textContent = (C.cur && C.op ? SG[C.op] : "") + (C.cur ? (num ? numS(C.cur) : C.cur.replace(/'/g, "\u2032 ").replace(/"/g, "\u2033 ").trim()) : a ? say(a, plain) : num ? "0" : '0"');
+      var big = body.querySelector(".tl-cur"); big.style.setProperty("--n", Math.max(4, big.textContent.length));      // the longer the number, the smaller the letters
       var s = "";
       if (C.err) s = C.err;
       else if (a && isFinite(a.v)) {
@@ -1282,4 +1283,4 @@ var TOOLS = (function () {
   return { mount: mount, DEF: DEF, X: X, planList: planList, houseItem: houseItem, saveItems: saveItems };
 })();
 
-/* 6fdee11b */
+/* bb758779 */
