@@ -201,7 +201,7 @@ function ventsList(o){
    sign-in is checked, and it is wiped when the sign-in ends. Texts from outside are only ever shown as text. */
 'use strict';
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwDtKAcMgS8cnfoxIh0Lg1ernixxZJvID6vpswU-tpVlPIht-3noQYb4qjIwOu0xZrDsA/exec';
-const APP_VERSION = '3.4', OWN = 'Office';
+const APP_VERSION = '3.5', OWN = 'Office';
 // a piece that isn't there is left out, like in h(): never the word “null” on the screen
 ['replaceChildren', 'append', 'prepend'].forEach(k => { const f = Element.prototype[k]; Element.prototype[k] = function (...n) { return f.apply(this, n.flat(3).filter(x => x != null && x !== false && x !== '')); }; });
 const h = KIT.h, $ = id => document.getElementById(id), norm = s => String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ' ').trim(), usd = (n, full) => KIT.usd(n, full ? 0 : 1), R2 = KIT.r2;
@@ -1966,7 +1966,7 @@ Object.assign(ERR, { own_addr: 'The address for the answers has to be your own, 
 function spamPanel() {
   panel({ t: 'An email landed in spam', s: 'What helps, the strongest first.', w: '', focus: 0, b: [h('ol.stp', h('li', h('b', 'Tell him by text'), h('span', 'After you send an email, the message at the bottom has the button “Send a text too”. One press, and he knows to look.')),
     h('li', h('b', 'He presses “Not spam” once'), h('span', 'From then on his mailbox knows you. Even better: he saves your address in his contacts.')),
-    h('li', h('b', 'Send from your own address'), h('span', 'Then the sender, the links and the address for the answer all say breezepoint.homes. It’s a setup of about 15 minutes, one time.'), btn('Show me how', () => mailOwnPanel()))), h('p.sm.dim.gap', 'Nobody can promise that an email never lands in spam. Every mailbox decides for itself. That’s why requests for insurance and W-9s are plain letters: no picture, no button, and he can just reply with the paper.')], f: [btn('Close', () => topPanel().close())] });
+    h('li', h('b', 'Send from your own address'), h('span', 'Then the sender, the links and the address for the answer all say breezepoint.homes. It’s a setup of about 15 minutes, one time.'), btn('Show me how', () => mailOwnPanel()))), h('p.sm.dim.gap', 'Nobody can promise that an email never lands in spam. Every mailbox decides for itself.')], f: [btn('Close', () => topPanel().close())] });
 }
 // the few lines for the script, only for whoever wants his own address
 const OWN_GS = 'function bpOwnSend(raw) { return Gmail.Users.Messages.send({ raw: raw }, "me"); }\n// Press "Run" on this one: Google asks for the permission then\nfunction allowOwnAddress() { console.log("Allowed: " + Gmail.Users.getProfile("me").emailAddress); }\n';
@@ -3493,4 +3493,4 @@ window.addEventListener('online', () => { if (S.off) refresh(); }); window.addEv
 boot();
 
 
-/* 1d42500a1e */
+/* e258f8df6d */
